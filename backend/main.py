@@ -1,21 +1,23 @@
 from pathlib import Path
-import json
-import re
+import json, re
 import requests
 from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from conditions import CONDITION_NAMES, short_name
+from conditions import CONDITION_NAMES
+from matcher import load_strategies, match
 
 API_KEY = "123456"
 API_URL = "https://api.deepseek.com/v1/chat/completions"
 MODEL = "deepseek-chat"
 
-PROMPT_FILE = Path(__file__).parent / "prompt.txt"
-PLACEHOLDER = "（在这里写你的提示词"
+BASE = Path(__file__).parent
+EXTRACT_FILE = BASE / "prompts" / "extract.txt"
+GENERATE_FILE = BASE / "prompts" / "generate.txt"
 
 app = FastAPI()
+STRATEGIES = load_strategies(BASE / "strategies.json")
 
 
 class Req(BaseModel):
@@ -24,25 +26,40 @@ class Req(BaseModel):
     sub_mode: str | None = None
     conversation_id: str | None = None
     history: list | None = None
+    selected_hits: list[str] | None = None
 
 
-def parse_model_json(raw: str) -> dict:
-    """从模型返回里尽量抠出 JSON，失败返回 {}"""
-    if not raw:
-        return {}
+def read_prompt(path):
+    if not path.exists():
+        raise HTTPException(500, f"{path.name} 不存在")
+    return path.read_text(encoding="utf-8").strip()
 
+
+def build_catalog():
+    return "\n".join(f"{cid} {name.split('，')[0]}" for cid, name in CONDITION_NAMES.items())
+
+
+def call_llm(prompt, temperature=0.1):
+    r = requests.post(API_URL, headers={
+        "Authorization": f"Bearer {API_KEY}",
+        "Content-Type": "application/json"
+    }, json={
+        "model": MODEL,
+        "messages": [{"role": "user", "content": prompt}],
+        "temperature": temperature
+    }, timeout=60)
+    r.raise_for_status()
+    return r.json()["choices"][0]["message"]["content"]
+
+
+def parse_json(raw):
     s = raw.strip()
-
-    # 去掉 ```json ... ``` 包裹
     m = re.search(r"```(?:json)?\s*([\s\S]*?)```", s)
     if m:
         s = m.group(1).strip()
-
-    # 截取第一个 { 到最后一个 }
     start, end = s.find("{"), s.rfind("}")
     if start != -1 and end > start:
         s = s[start:end + 1]
-
     try:
         obj = json.loads(s)
         return obj if isinstance(obj, dict) else {}
@@ -50,70 +67,70 @@ def parse_model_json(raw: str) -> dict:
         return {}
 
 
-def format_hits(hits: list[str]) -> str:
-    """把条件 ID 列表拼成给用户看的 Markdown"""
-    if not hits:
-        return "我这次没有识别到明确的条件。能再具体说说你的处境吗？比如资金、市场、团队、渠道、政策方面。"
-
-    lines = ["我识别到以下条件：\n"]
-    for cid in hits:
-        name = CONDITION_NAMES.get(cid)
-        if name:
-            lines.append(f"- **{cid}** {name}")
-        else:
-            lines.append(f"- **{cid}**（未知条件，请检查 prompt 输出）")
-    lines.append("\n这些对吗？有没有要补充或更正的？")
-    return "\n".join(lines)
-
-
 @app.post("/api/analyze")
 def analyze(req: Req):
-    # 1. 读提示词
-    prompt_tpl = PROMPT_FILE.read_text(encoding="utf-8").strip() if PROMPT_FILE.exists() else ""
-    if not prompt_tpl or PLACEHOLDER in prompt_tpl:
-        return {"reply": "提示词未配置，请先在 prompt.txt 里写提示词。"}
+    if req.selected_hits:
+        return handle_confirm(req)
+    return handle_extract(req)
 
-    prompt = prompt_tpl.replace("{{MESSAGE}}", req.message)
 
-    # 2. 调模型
-    try:
-        r = requests.post(
-            API_URL,
-            headers={
-                "Authorization": f"Bearer {API_KEY}",
-                "Content-Type": "application/json",
-            },
-            json={
-                "model": MODEL,
-                "messages": [{"role": "user", "content": prompt}],
-                "temperature": 0.1,
-            },
-            timeout=60,
-        )
-        r.raise_for_status()
-        raw = r.json()["choices"][0]["message"]["content"]
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+def handle_extract(req):
+    tpl = read_prompt(EXTRACT_FILE)
+    prompt = tpl.replace("{{CATALOG}}", build_catalog()).replace("{{MESSAGE}}", req.message)
+    raw = call_llm(prompt)
 
-    # 3. 解析 JSON
-    parsed = parse_model_json(raw)
-    hits = parsed.get("hits", [])
+    data = parse_json(raw)
+    hits = [h for h in data.get("hits", []) if h in CONDITION_NAMES]
 
-    # 过滤不在条件库里的 ID
-    valid_hits = [h for h in hits if h in CONDITION_NAMES]
-
-    # 4. 拼回复
-    reply = format_hits(valid_hits)
-
-    # 5. 解析失败时，把原始返回附上，方便你调 prompt
-    if not parsed:
-        reply += f"\n\n---\n**模型原始返回（供调试）**：\n```\n{raw[:500]}\n```"
+    if hits:
+        reply = "我识别到以下条件，请确认："
+    else:
+        reply = "没识别到明确条件，能再具体说说吗？"
 
     return {
         "reply": reply,
-        "hits": valid_hits,
-        "suggestions": ["对，继续", "还有要补充的", "重新描述"] if valid_hits else [],
+        "hits": [{"id": cid, "name": CONDITION_NAMES[cid]} for cid in hits],
+        "phase": "confirming",
+        "raw": None if hits else raw,
     }
+
+
+def handle_confirm(req):
+    matched = match(req.selected_hits, STRATEGIES)
+
+    if not matched:
+        return {
+            "reply": "按目前条件，策略库里没有足够匹配的策略。可以再补充一些条件。",
+            "phase": "confirming",
+            "matched": [],
+        }
+
+    tpl = read_prompt(GENERATE_FILE)
+    cond_text = "\n".join(f"- {cid} {CONDITION_NAMES.get(cid, cid)}" for cid in req.selected_hits)
+    strat_text = format_matched(matched)
+
+    prompt = tpl.replace("{{CONDITIONS}}", cond_text).replace("{{STRATEGIES}}", strat_text)
+    reply = call_llm(prompt, temperature=0.6)
+
+    return {
+        "reply": reply,
+        "phase": "done",
+        "matched": matched,
+    }
+
+
+def format_matched(matched):
+    blocks = []
+    for i, m in enumerate(matched, 1):
+        cases = "、".join(f"{c['label']}({c['year']})" for c in m["cases"]) or "无"
+        blocks.append(
+            f"### 候选{i}（匹配度 {m['coverage']:.0%}）\n"
+            f"- 策略：{'；'.join(m['strategies'])}\n"
+            f"- 案例：{cases}\n"
+            f"- 命中：{', '.join(m['matched'])}\n"
+            f"- 缺失：{', '.join(m['missing']) or '无'}"
+        )
+    return "\n\n".join(blocks)
 
 
 app.mount("/", StaticFiles(directory="public", html=True), name="static")
