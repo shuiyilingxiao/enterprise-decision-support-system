@@ -110,6 +110,35 @@
             box-shadow: 0 8px 20px -10px rgba(15,23,42,.5);
         }
 
+        /* 已登录状态 */
+        .nav-user { display: flex; align-items: center; gap: 9px; }
+        .nav-user[hidden] { display: none; }
+        .nav-avatar {
+            width: 30px; height: 30px;
+            border-radius: 50%;
+            display: grid; place-items: center;
+            background: linear-gradient(140deg, #059669 0%, #10b981 55%, #34d399 100%);
+            color: #fff; font-size: .76rem; font-weight: 800;
+            box-shadow: 0 4px 12px -6px rgba(5,150,105,.6);
+        }
+        .nav-name {
+            font-size: .85rem; font-weight: 600; color: var(--ink);
+            max-width: 9.5em;
+            overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        }
+        .nav-logout {
+            font-size: .8rem; font-weight: 500;
+            color: var(--ink-3);
+            padding: 6px 12px;
+            border: 1px solid var(--line-2);
+            border-radius: 8px;
+            background: #fff;
+            cursor: pointer;
+            transition: color .18s var(--ease), background .18s var(--ease), border-color .18s var(--ease);
+        }
+        .nav-logout:hover { color: var(--ink); background: #f8fafc; border-color: #e2e8f0; }
+        .nav-logout:disabled { opacity: .55; cursor: default; }
+
         /* ---------- Hero ---------- */
         .hero {
             position: relative;
@@ -742,7 +771,12 @@
             <div class="logo-mark">ED</div>
             <span class="logo-text">企业决策支持系统</span>
         </a>
-        <a href="./login.html" class="btn-login">注册 / 登录</a>
+        <a href="./login.html" class="btn-login" id="loginLink">注册 / 登录</a>
+        <div class="nav-user" id="navUser" hidden>
+            <span class="nav-avatar" id="navAvatar">U</span>
+            <span class="nav-name" id="navName"></span>
+            <button type="button" class="nav-logout" id="logoutBtn">退出</button>
+        </div>
     </div>
 </header>
 
@@ -759,7 +793,7 @@
             立即开始
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
         </button>
-        <div class="hero-note reveal">无需登录即可体验 · 体验版不保存对话</div>
+        <div class="hero-note reveal">无需登录即可体验 · 体验版仅保存在本机，登录后可云端同步</div>
         <div class="hero-stats reveal">
             <div class="hero-stat">
                 <div class="num">3,000+</div>
@@ -1054,6 +1088,36 @@
     document.addEventListener('keydown', e => {
         if (e.key === 'Escape' && expModal.classList.contains('show')) closeExpModal();
     });
+
+    /* ---------- 登录态 ---------- */
+    (function () {
+        const loginLink = document.getElementById('loginLink');
+        const navUser = document.getElementById('navUser');
+        const navName = document.getElementById('navName');
+        const navAvatar = document.getElementById('navAvatar');
+        const logoutBtn = document.getElementById('logoutBtn');
+
+        fetch('/api/auth/me', { credentials: 'same-origin' })
+            .then(res => (res.ok ? res.json() : null))
+            .then(data => {
+                if (!data || !data.user) return;
+                const name = data.user.username || '用户';
+                navName.textContent = name;
+                navAvatar.textContent = Array.from(name)[0].toUpperCase();
+                loginLink.hidden = true;
+                navUser.hidden = false;
+            })
+            .catch(() => { /* 未登录或后端未启动，保持游客状态 */ });
+
+        logoutBtn.addEventListener('click', async () => {
+            logoutBtn.disabled = true;
+            logoutBtn.textContent = '退出中…';
+            try {
+                await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
+            } catch (e) { /* 网络异常也回到游客状态 */ }
+            window.location.reload();
+        });
+    })();
 </script>
 </body>
 </html>

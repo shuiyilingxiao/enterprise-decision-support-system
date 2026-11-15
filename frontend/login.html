@@ -482,7 +482,7 @@
                     <input type="checkbox" id="remember">
                     <span>记住我</span>
                 </label>
-                <a href="./terms.html#s4" class="link-sm">忘记密码？</a>
+                <a href="./forgot.html" class="link-sm">忘记密码？</a>
             </div>
 
             <button type="submit" class="btn-submit" id="submitBtn">登录</button>
@@ -531,6 +531,7 @@
     const errAccount = document.getElementById('err-account');
     const errPassword = document.getElementById('err-password');
     const submitBtn = document.getElementById('submitBtn');
+    const remember = document.getElementById('remember');
 
     function setErr(input, errEl, on) {
         input.classList.toggle('invalid', on);
@@ -540,7 +541,7 @@
     account.addEventListener('input', () => setErr(account, errAccount, false));
     pw.addEventListener('input', () => setErr(pw, errPassword, false));
 
-    form.addEventListener('submit', (e) => {
+    form.addEventListener('submit', async (e) => {
         e.preventDefault();
         let ok = true;
 
@@ -555,12 +556,32 @@
         submitBtn.disabled = true;
         submitBtn.textContent = '登录中…';
 
-        // 后端接口尚未就绪，此处为占位交互
-        setTimeout(() => {
+        try {
+            const res = await fetch('/api/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'same-origin',
+                body: JSON.stringify({
+                    account: account.value.trim(),
+                    password: pw.value,
+                    remember: remember.checked
+                })
+            });
+            const data = await res.json().catch(() => ({}));
+
+            if (!res.ok) {
+                throw new Error(data.detail || '登录失败，请稍后重试');
+            }
+
+            toast('登录成功，正在进入…');
+            setTimeout(() => { window.location.href = './function.html'; }, 550);
+        } catch (err) {
+            toast(err instanceof TypeError
+                ? '无法连接服务器，请确认后端已启动'
+                : err.message);
             submitBtn.disabled = false;
             submitBtn.textContent = '登录';
-            toast('后端接口尚未接入，暂时无法完成登录');
-        }, 900);
+        }
     });
 
     /* 免登录体验 */

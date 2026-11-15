@@ -76,6 +76,9 @@ HEIT-DSS 的核心思路是：**从百年商业史中自动提取可复用的“
 - [x] 历史案例库构建（多行业、多年代）
 - [x] 条件策略匹配器设计与实现
 - [x] 后验验证流程
+- [x] 用户注册 / 登录与会话管理（FastAPI + SQLite）
+- [x] 邮箱验证码 / 找回密码
+- [x] 登录用户云端对话历史
 - [ ] 企业试点验证
 - [ ] 论文撰写与开源发布
 
@@ -83,7 +86,68 @@ HEIT-DSS 的核心思路是：**从百年商业史中自动提取可复用的“
 
 ## 快速开始
 
-（待补充）
+需要 Python 3.10+。
+
+```bash
+cd enterprise-decision-support-system
+python -m venv .venv
+.venv\Scripts\activate          # macOS / Linux: source .venv/bin/activate
+pip install -r requirements.txt
+
+cd backend
+uvicorn main:app --reload --port 8000
+```
+
+打开 <http://127.0.0.1:8000> 即可访问首页，`/register.html`、`/login.html`、`/forgot.html` 为注册 / 登录 / 找回密码页，
+`/function.html` 为对话功能页（游客也可直接体验）。
+
+`/api/analyze` 默认使用**本地条件匹配演示模式**（不调用外部服务、不会报 500）；配置 DeepSeek Key 并写好
+`backend/prompt.txt` 后会自动切换为大模型：
+
+```powershell
+$env:DEEPSEEK_API_KEY="sk-xxx"   # cmd: set DEEPSEEK_API_KEY=sk-xxx
+```
+
+提示词文件中用 `{{MESSAGE}}` 占位；模型返回 JSON 里的 `hits` 会被解析成条件列表。
+
+### 账号体系
+
+| 接口 | 方法 | 说明 |
+| --- | --- | --- |
+| `/api/auth/register` | POST | 注册，参数 `{username, email, password, code}`，成功后自动登录 |
+| `/api/auth/login` | POST | 登录，参数 `{account, password, remember}`，`account` 支持用户名或邮箱 |
+| `/api/auth/me` | GET | 读取当前登录用户，未登录返回 401 |
+| `/api/auth/logout` | POST | 退出登录并清除会话 |
+| `/api/auth/send-code` | POST | 发送邮箱验证码，参数 `{email, purpose}`，`purpose` 为 `register` / `reset` |
+| `/api/auth/reset-password` | POST | 重置密码，参数 `{email, code, password}` |
+
+实现说明：
+
+- 密码使用 PBKDF2-HMAC-SHA256 加盐哈希后存储，数据库不保存明文；
+- 登录态使用随机 token + HttpOnly Cookie（默认 12 小时，勾选“记住我”为 30 天），服务端只保存 token 的 SHA-256；
+- 用户与会话存放在 `data/auth.db`（SQLite），可用环境变量 `DSS_DB` 指向其他文件；
+- 同一 IP 10 分钟内登录失败超过 10 次会被限流；
+- 注册时会校验用户名（2–20 字符）、邮箱格式、密码强度（至少 8 位且含字母与数字）。
+
+### 邮箱验证码与找回密码
+
+- 未配置 SMTP 时进入**开发模式**：`send-code` 直接把验证码返回给前端，注册 / 找回页会自动填入，方便本地演示；
+- 配置真实发信需要环境变量：`DSS_SMTP_HOST`、`DSS_SMTP_PORT`、`DSS_SMTP_USER`、`DSS_SMTP_PASS`、
+  `DSS_SMTP_FROM`（默认 465 端口 SSL，`DSS_SMTP_SSL=0` 可改用 STARTTLS）；
+- 生产环境请设置 `DSS_DEV_CODE=0`，关闭验证码回显；此时若未配置 SMTP，发送接口会返回 503；
+- 验证码 10 分钟内有效，同一邮箱 60 秒内不能重复发送，单个验证码最多尝试 5 次；
+- 重置密码成功后，该用户的全部旧登录会话会被清除。
+
+### 云端对话历史
+
+| 接口 | 方法 | 说明 |
+| --- | --- | --- |
+| `/api/conversations` | GET | 拉取当前用户的全部会话与消息 |
+| `/api/conversations/{id}` | PUT | 保存 / 覆盖一条会话（前端 500ms 防抖同步） |
+| `/api/conversations/{id}` | DELETE | 删除会话 |
+
+游客仍然只使用浏览器 localStorage；登录后会自动合并本机历史并同步到服务端，
+换设备登录也能看到历史（首页的“登录版 · 保存历史”现在名副其实）。
 
 ---
 

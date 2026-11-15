@@ -1,21 +1,34 @@
 from pathlib import Path
 import json
+import os
 import re
 import requests
 from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from conditions import CONDITION_NAMES, short_name
+try:  # 兼容 `cd backend && uvicorn main:app` 与 `uvicorn backend.main:app`
+    from .auth import router as auth_router
+    from .condition import CONDITION_NAMES, short_name
+    from .demo_matcher import demo_analyze
+    from .history import router as history_router
+except ImportError:
+    from auth import router as auth_router
+    from condition import CONDITION_NAMES, short_name
+    from demo_matcher import demo_analyze
+    from history import router as history_router
 
-API_KEY = "123456"
+API_KEY = os.environ.get("DEEPSEEK_API_KEY", "")
 API_URL = "https://api.deepseek.com/v1/chat/completions"
 MODEL = "deepseek-chat"
 
 PROMPT_FILE = Path(__file__).parent / "prompt.txt"
 PLACEHOLDER = "（在这里写你的提示词"
+FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 
-app = FastAPI()
+app = FastAPI(title="HEIT-DSS", version="0.3.0")
+app.include_router(auth_router)
+app.include_router(history_router)
 
 
 class Req(BaseModel):
@@ -66,16 +79,25 @@ def format_hits(hits: list[str]) -> str:
     return "\n".join(lines)
 
 
+def _model_ready(prompt_tpl: str) -> bool:
+    """只有 Key 和提示词都真正配置了，才走大模型。"""
+    if not prompt_tpl or len(prompt_tpl) < 20 or PLACEHOLDER in prompt_tpl:
+        return False
+    return bool(API_KEY and API_KEY != "123456")
+
+
 @app.post("/api/analyze")
 def analyze(req: Req):
     # 1. 读提示词
     prompt_tpl = PROMPT_FILE.read_text(encoding="utf-8").strip() if PROMPT_FILE.exists() else ""
-    if not prompt_tpl or PLACEHOLDER in prompt_tpl:
-        return {"reply": "提示词未配置，请先在 prompt.txt 里写提示词。"}
+
+    # 2. 未配置模型 → 本地演示匹配，避免直接 500
+    if not _model_ready(prompt_tpl):
+        return demo_analyze(req.message)
 
     prompt = prompt_tpl.replace("{{MESSAGE}}", req.message)
 
-    # 2. 调模型
+    # 3. 调模型；失败时降级到本地演示匹配，并说明原因
     try:
         r = requests.post(
             API_URL,
@@ -93,19 +115,24 @@ def analyze(req: Req):
         r.raise_for_status()
         raw = r.json()["choices"][0]["message"]["content"]
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        result = demo_analyze(req.message)
+        result["reply"] = (
+            f"> 模型调用失败，已切换到本地演示匹配（{type(e).__name__}）。"
+            "请检查 `DEEPSEEK_API_KEY`、网络或提示词配置。\n\n" + result["reply"]
+        )
+        return result
 
-    # 3. 解析 JSON
+    # 4. 解析 JSON
     parsed = parse_model_json(raw)
     hits = parsed.get("hits", [])
 
     # 过滤不在条件库里的 ID
     valid_hits = [h for h in hits if h in CONDITION_NAMES]
 
-    # 4. 拼回复
+    # 5. 拼回复
     reply = format_hits(valid_hits)
 
-    # 5. 解析失败时，把原始返回附上，方便你调 prompt
+    # 6. 解析失败时，把原始返回附上，方便你调 prompt
     if not parsed:
         reply += f"\n\n---\n**模型原始返回（供调试）**：\n```\n{raw[:500]}\n```"
 
@@ -113,7 +140,8 @@ def analyze(req: Req):
         "reply": reply,
         "hits": valid_hits,
         "suggestions": ["对，继续", "还有要补充的", "重新描述"] if valid_hits else [],
+        "demo": False,
     }
 
 
-app.mount("/", StaticFiles(directory="public", html=True), name="static")
+app.mount("/", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="static")

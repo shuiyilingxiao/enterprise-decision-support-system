@@ -1,4 +1,17 @@
-﻿
 # local preview helpers
 frontend/_*
 frontend/shots2/
+
+# python
+.venv/
+__pycache__/
+*.pyc
+
+# local data
+data/*.db
+data/*.db-*
+data/*.db-journal
+
+# local test tooling
+.tools/
+backend/_*

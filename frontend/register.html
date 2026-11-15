@@ -250,6 +250,24 @@
     }
     .field .toggle-pw:hover { color: var(--ink-2); background: var(--bg-3); }
 
+    .code-row { display: flex; gap: 8px; }
+    .code-row input { flex: 1; width: auto; min-width: 0; }
+    .send-code {
+        flex-shrink: 0;
+        padding: 0 14px;
+        font-size: .8rem;
+        font-weight: 600;
+        color: #059669;
+        background: #ecfdf5;
+        border: 1px solid #a7f3d0;
+        border-radius: 10px;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background .16s var(--ease), opacity .16s var(--ease);
+    }
+    .send-code:hover:not(:disabled) { background: #d1fae5; }
+    .send-code:disabled { opacity: .55; cursor: default; }
+
     .err {
         display: none;
         font-size: .76rem;
@@ -476,6 +494,15 @@
             </div>
 
             <div class="field">
+                <label for="code">邮箱验证码</label>
+                <div class="code-row">
+                    <input type="text" id="code" placeholder="6 位验证码" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
+                    <button type="button" class="send-code" id="sendCodeBtn">获取验证码</button>
+                </div>
+                <div class="err" id="err-code">请输入 6 位邮箱验证码</div>
+            </div>
+
+            <div class="field">
                 <label for="password">密码</label>
                 <div class="wrap">
                     <input type="password" id="password" placeholder="至少 8 位，含字母与数字" autocomplete="new-password" style="padding-right:46px;">
@@ -564,6 +591,8 @@
     const form = document.getElementById('regForm');
     const username = document.getElementById('username');
     const email = document.getElementById('email');
+    const codeInput = document.getElementById('code');
+    const sendCodeBtn = document.getElementById('sendCodeBtn');
     const password2 = document.getElementById('password2');
     const agree = document.getElementById('agree');
     const submitBtn = document.getElementById('submitBtn');
@@ -571,6 +600,7 @@
     const errs = {
         username: document.getElementById('err-username'),
         email: document.getElementById('err-email'),
+        code: document.getElementById('err-code'),
         password: document.getElementById('err-password'),
         password2: document.getElementById('err-password2'),
         agree: document.getElementById('err-agree')
@@ -581,13 +611,107 @@
         errs[key].classList.toggle('show', on);
     }
 
-    username.addEventListener('input', () => setErr(username, 'username', false));
-    email.addEventListener('input', () => setErr(email, 'email', false));
-    pw.addEventListener('input', () => setErr(pw, 'password', false));
-    password2.addEventListener('input', () => setErr(password2, 'password2', false));
+    const DEFAULTS = {
+        username: '用户名至少 2 个字符',
+        email: '请输入有效的邮箱地址',
+        code: '请输入 6 位邮箱验证码',
+        password: '密码至少 8 位，且需同时包含字母与数字',
+        password2: '两次输入的密码不一致'
+    };
+
+    function resetErr(key) {
+        if (errs[key]) errs[key].textContent = DEFAULTS[key];
+    }
+
+    username.addEventListener('input', () => { resetErr('username'); setErr(username, 'username', false); });
+    email.addEventListener('input', () => { resetErr('email'); setErr(email, 'email', false); });
+    codeInput.addEventListener('input', () => { resetErr('code'); setErr(codeInput, 'code', false); });
+    pw.addEventListener('input', () => { resetErr('password'); setErr(pw, 'password', false); });
+    password2.addEventListener('input', () => { resetErr('password2'); setErr(password2, 'password2', false); });
     agree.addEventListener('change', () => errs.agree.classList.remove('show'));
 
-    form.addEventListener('submit', (e) => {
+    /* 获取邮箱验证码 */
+    let codeTimer = null;
+
+    function startCountdown(seconds) {
+        let left = seconds;
+        clearInterval(codeTimer);
+        sendCodeBtn.disabled = true;
+        sendCodeBtn.textContent = left + 's';
+        codeTimer = setInterval(() => {
+            left -= 1;
+            if (left <= 0) {
+                clearInterval(codeTimer);
+                sendCodeBtn.disabled = false;
+                sendCodeBtn.textContent = '重新获取';
+            } else {
+                sendCodeBtn.textContent = left + 's';
+            }
+        }, 1000);
+    }
+
+    sendCodeBtn.addEventListener('click', async () => {
+        const emailVal = email.value.trim();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)) {
+            setErr(email, 'email', true);
+            email.focus();
+            return;
+        }
+
+        sendCodeBtn.disabled = true;
+        sendCodeBtn.textContent = '发送中…';
+
+        try {
+            const res = await fetch('/api/auth/send-code', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'same-origin',
+                body: JSON.stringify({ email: emailVal, purpose: 'register' })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.detail || '验证码发送失败');
+
+            if (data.dev && data.code) {
+                // 开发模式：后端未配 SMTP，直接把验证码填进来方便演示
+                codeInput.value = data.code;
+                resetErr('code');
+                toast('开发模式验证码：' + data.code);
+            } else {
+                toast('验证码已发送，请查收邮箱');
+            }
+            startCountdown(data.cooldown || 60);
+        } catch (err) {
+            toast(err instanceof TypeError ? '无法连接服务器，请确认后端已启动' : err.message);
+            sendCodeBtn.disabled = false;
+            sendCodeBtn.textContent = '获取验证码';
+        }
+    });
+
+    /* 把后端返回的错误落到对应输入框 */
+    function showServerError(detail) {
+        const text = String(detail || '操作失败，请稍后重试');
+        if (text.includes('验证码')) {
+            errs.code.textContent = text;
+            setErr(codeInput, 'code', true);
+            codeInput.focus();
+        } else if (text.includes('用户名')) {
+            errs.username.textContent = text;
+            setErr(username, 'username', true);
+            username.focus();
+        } else if (text.includes('邮箱')) {
+            errs.email.textContent = text;
+            setErr(email, 'email', true);
+            email.focus();
+        } else if (text.includes('密码')) {
+            errs.password.textContent = text;
+            setErr(pw, 'password', true);
+            pw.focus();
+        } else {
+            toast(text);
+        }
+    }
+
+    form.addEventListener('submit', async (e) => {
         e.preventDefault();
         let ok = true;
 
@@ -595,6 +719,8 @@
 
         const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim());
         if (!emailOk) { setErr(email, 'email', true); ok = false; }
+
+        if (!/^\d{6}$/.test(codeInput.value.trim())) { setErr(codeInput, 'code', true); ok = false; }
 
         const pwOk = pw.value.length >= 8 && /[a-zA-Z]/.test(pw.value) && /\d/.test(pw.value);
         if (!pwOk) { setErr(pw, 'password', true); ok = false; }
@@ -604,7 +730,7 @@
         if (!agree.checked) { errs.agree.classList.add('show'); ok = false; }
 
         if (!ok) {
-            const firstBad = [username, email, pw, password2].find(el => el.classList.contains('invalid'));
+            const firstBad = [username, email, codeInput, pw, password2].find(el => el.classList.contains('invalid'));
             if (firstBad) firstBad.focus();
             return;
         }
@@ -612,12 +738,36 @@
         submitBtn.disabled = true;
         submitBtn.textContent = '注册中…';
 
-        // 后端接口尚未就绪，此处为占位交互
-        setTimeout(() => {
+        try {
+            const res = await fetch('/api/auth/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'same-origin',
+                body: JSON.stringify({
+                    username: username.value.trim(),
+                    email: email.value.trim(),
+                    password: pw.value,
+                    code: codeInput.value.trim()
+                })
+            });
+            const data = await res.json().catch(() => ({}));
+
+            if (!res.ok) {
+                showServerError(data.detail);
+                submitBtn.disabled = false;
+                submitBtn.textContent = '注册';
+                return;
+            }
+
+            toast('注册成功，正在进入…');
+            setTimeout(() => { window.location.href = './function.html'; }, 550);
+        } catch (err) {
+            toast(err instanceof TypeError
+                ? '无法连接服务器，请确认后端已启动'
+                : err.message);
             submitBtn.disabled = false;
             submitBtn.textContent = '注册';
-            toast('后端接口尚未接入，暂时无法完成注册');
-        }, 900);
+        }
     });
 
     document.getElementById('guestBtn').addEventListener('click', () => {
