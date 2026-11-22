@@ -59,3 +59,24 @@ def short_name(cid: str) -> str:
     """取条件的简写名（去掉逗号后半句），用于复述时简洁展示"""
     full = CONDITION_NAMES.get(cid, cid)
     return full.split("，")[0].split("、")[0]
+
+
+# 条件表里的固定顺序：F → N → P → R → E，组内按序号
+ID_ORDER = {cid: i for i, cid in enumerate(CONDITION_NAMES)}
+
+
+def sort_ids(ids) -> list[str]:
+    """按条件表的固定顺序排序并去重，顺带丢掉表里不存在的 ID。
+
+    不按"重要性"排序——重要性没有客观定义，排了也不稳定。
+    顺序固定下来，同一份输入永远得到同一份输出，方便比对和复现。
+    """
+    seen: set[str] = set()
+    out: list[str] = []
+    for raw in ids:
+        cid = str(raw).strip().upper()
+        if not cid or cid in seen or cid not in CONDITION_NAMES:
+            continue
+        seen.add(cid)
+        out.append(cid)
+    return sorted(out, key=lambda c: ID_ORDER[c])

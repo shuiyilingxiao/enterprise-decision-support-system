@@ -4,6 +4,7 @@ frontend/shots2/
 
 # python
 .venv/
+venv/
 __pycache__/
 *.pyc
 
@@ -11,6 +12,10 @@ __pycache__/
 data/*.db
 data/*.db-*
 data/*.db-journal
+data/calibration.json
+
+# logs
+*.log
 
 # local test tooling
 .tools/
