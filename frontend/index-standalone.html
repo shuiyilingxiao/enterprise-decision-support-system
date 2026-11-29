@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%23059669'/><text x='16' y='22' font-size='13' font-weight='bold' text-anchor='middle' fill='white'>ED</text></svg>">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>企业决策支持系统</title>
+<title>企业决策支持系统 · 离线演示版</title>
 <style>
 /* ==========================================================
    0. 单文件容器与路由
@@ -1810,7 +1810,7 @@ footer::before {
    ========================================================== */
 /* === login === */
 
-  #login :root{
+  #view-login .auth-wrap{
         --ink: #0b1220;
         --ink-2: #1e293b;
         --ink-3: #64748b;
@@ -1825,8 +1825,8 @@ footer::before {
         --green-bg: #ecfdf5;
         --ease: cubic-bezier(.2,.7,.3,1);
     }
-  #login *{ margin: 0; padding: 0; box-sizing: border-box; }
-  #login{
+  #view-login *{ margin: 0; padding: 0; box-sizing: border-box; }
+  #view-login .auth-wrap{
         font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
         color: var(--ink);
         background: #fff;
@@ -1837,10 +1837,10 @@ footer::before {
         grid-template-columns: 1fr 1fr;
         overflow-x: hidden;
     }
-  #login a{ text-decoration: none; color: inherit; }
-  #login button, #login input{ font-family: inherit; }
-  #login ::selection{ background: rgba(5,150,105,.16); }
-  #login /* ---------- 左侧品牌区 ---------- */
+  #view-login a{ text-decoration: none; color: inherit; }
+  #view-login button, #view-login input{ font-family: inherit; }
+  #view-login ::selection{ background: rgba(5,150,105,.16); }
+  #view-login /* ---------- 左侧品牌区 ---------- */
     .brand-side{
         position: relative;
         background: linear-gradient(160deg, #064e3b 0%, #065f46 42%, #047857 100%);
@@ -1852,7 +1852,7 @@ footer::before {
         overflow: hidden;
         isolation: isolate;
     }
-  #login .brand-side::before{
+  #view-login .brand-side::before{
         content: '';
         position: absolute;
         inset: 0;
@@ -1864,7 +1864,7 @@ footer::before {
         -webkit-mask-image: radial-gradient(ellipse 76% 66% at 28% 26%, #000 24%, transparent 76%);
         z-index: -1;
     }
-  #login .brand-side::after{
+  #view-login .brand-side::after{
         content: '';
         position: absolute;
         bottom: -180px; right: -140px;
@@ -1874,8 +1874,8 @@ footer::before {
         filter: blur(20px);
         z-index: -1;
     }
-  #login .brand-logo{ display: flex; align-items: center; gap: 11px; }
-  #login .brand-logo .mark{
+  #view-login .brand-logo{ display: flex; align-items: center; gap: 11px; }
+  #view-login .brand-logo .mark{
         width: 34px; height: 34px;
         border-radius: 10px;
         background: linear-gradient(140deg, #10b981, #34d399);
@@ -1885,31 +1885,31 @@ footer::before {
         letter-spacing: -.03em;
         box-shadow: 0 6px 18px -8px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.4);
     }
-  #login .brand-logo span{ font-size: .94rem; font-weight: 650; letter-spacing: -.012em; }
-  #login .brand-body{ position: relative; }
-  #login .brand-body h2{
+  #view-login .brand-logo span{ font-size: .94rem; font-weight: 650; letter-spacing: -.012em; }
+  #view-login .brand-body{ position: relative; }
+  #view-login .brand-body h2{
         font-size: clamp(1.65rem, 2.6vw, 2.32rem);
         font-weight: 700;
         letter-spacing: -.038em;
         line-height: 1.24;
         margin-bottom: 18px;
     }
-  #login .brand-body h2 em{
+  #view-login .brand-body h2 em{
         font-style: normal;
         background: linear-gradient(100deg, #6ee7b7, #a7f3d0);
         -webkit-background-clip: text;
         background-clip: text;
         color: transparent;
     }
-  #login .brand-body > p{
+  #view-login .brand-body > p{
         font-size: .92rem;
         color: rgba(255,255,255,.72);
         line-height: 1.8;
         max-width: 380px;
         margin-bottom: 34px;
     }
-  #login .brand-list{ list-style: none; display: grid; gap: 15px; }
-  #login .brand-list li{
+  #view-login .brand-list{ list-style: none; display: grid; gap: 15px; }
+  #view-login .brand-list li{
         display: flex;
         align-items: flex-start;
         gap: 11px;
@@ -1917,7 +1917,7 @@ footer::before {
         color: rgba(255,255,255,.86);
         line-height: 1.65;
     }
-  #login .brand-list .tick{
+  #view-login .brand-list .tick{
         flex: none;
         width: 19px; height: 19px;
         border-radius: 6px;
@@ -1928,32 +1928,32 @@ footer::before {
         font-weight: 700;
         margin-top: 2px;
     }
-  #login .brand-foot{
+  #view-login .brand-foot{
         font-size: .76rem;
         color: rgba(255,255,255,.5);
         display: flex;
         flex-wrap: wrap;
         gap: 16px;
     }
-  #login .brand-foot a{ transition: color .16s var(--ease); }
-  #login .brand-foot a:hover{ color: #fff; }
-  #login /* ---------- 右侧表单区 ---------- */
+  #view-login .brand-foot a{ transition: color .16s var(--ease); }
+  #view-login .brand-foot a:hover{ color: #fff; }
+  #view-login /* ---------- 右侧表单区 ---------- */
     .form-side{
         display: grid;
         place-items: center;
         padding: 44px 32px;
         position: relative;
     }
-  #login .form-box{
+  #view-login .form-box{
         width: 100%;
         max-width: 384px;
-        animation: boxIn .6s var(--ease) both;
+        animation: login-boxIn .6s var(--ease) both;
     }
-  #login @keyframes boxIn{
+  @keyframes login-boxIn{
         from { opacity: 0; transform: translateY(14px); }
-  #login to{ opacity: 1; transform: none; }
+  to{ opacity: 1; transform: none; }
     }
-  #login .form-back{
+  #view-login .form-back{
         display: inline-flex;
         align-items: center;
         gap: 6px;
@@ -1963,27 +1963,27 @@ footer::before {
         margin-bottom: 28px;
         transition: color .16s var(--ease), transform .16s var(--ease);
     }
-  #login .form-back:hover{ color: var(--green-2); transform: translateX(-2px); }
-  #login .form-box h1{
+  #view-login .form-back:hover{ color: var(--green-2); transform: translateX(-2px); }
+  #view-login .form-box h1{
         font-size: 1.62rem;
         font-weight: 700;
         letter-spacing: -.032em;
         margin-bottom: 8px;
     }
-  #login .form-box .sub{
+  #view-login .form-box .sub{
         font-size: .885rem;
         color: var(--ink-3);
         margin-bottom: 30px;
     }
-  #login .form-box .sub a{
+  #view-login .form-box .sub a{
         color: var(--green-2);
         font-weight: 600;
         border-bottom: 1px solid rgba(5,150,105,.3);
         transition: border-color .16s var(--ease);
     }
-  #login .form-box .sub a:hover{ border-bottom-color: var(--green); }
-  #login .field{ margin-bottom: 17px; }
-  #login .field label{
+  #view-login .form-box .sub a:hover{ border-bottom-color: var(--green); }
+  #view-login .field{ margin-bottom: 17px; }
+  #view-login .field label{
         display: block;
         font-size: .82rem;
         font-weight: 600;
@@ -1991,8 +1991,8 @@ footer::before {
         margin-bottom: 7px;
         letter-spacing: -.005em;
     }
-  #login .field .wrap{ position: relative; }
-  #login .field input[type="text"], #login .field input[type="email"], #login .field input[type="password"]{
+  #view-login .field .wrap{ position: relative; }
+  #view-login .field input[type="text"], #view-login .field input[type="email"], #view-login .field input[type="password"]{
         width: 100%;
         padding: 11px 15px;
         font-size: .9rem;
@@ -2003,17 +2003,17 @@ footer::before {
         outline: none;
         transition: border-color .18s var(--ease), box-shadow .18s var(--ease), background .18s var(--ease);
     }
-  #login .field input::placeholder{ color: var(--ink-4); }
-  #login .field input:focus{
+  #view-login .field input::placeholder{ color: var(--ink-4); }
+  #view-login .field input:focus{
         border-color: #6ee7b7;
         background: #fff;
         box-shadow: 0 0 0 3px rgba(16,185,129,.14);
     }
-  #login .field input.invalid{
+  #view-login .field input.invalid{
         border-color: #fca5a5;
         box-shadow: 0 0 0 3px rgba(239,68,68,.1);
     }
-  #login .field .toggle-pw{
+  #view-login .field .toggle-pw{
         position: absolute;
         right: 6px; top: 50%;
         transform: translateY(-50%);
@@ -2026,22 +2026,22 @@ footer::before {
         display: grid; place-items: center;
         transition: color .16s var(--ease), background .16s var(--ease);
     }
-  #login .field .toggle-pw:hover{ color: var(--ink-2); background: var(--bg-3); }
-  #login .err{
+  #view-login .field .toggle-pw:hover{ color: var(--ink-2); background: var(--bg-3); }
+  #view-login .err{
         display: none;
         font-size: .76rem;
         color: #dc2626;
         margin-top: 6px;
     }
-  #login .err.show{ display: block; }
-  #login .row-between{
+  #view-login .err.show{ display: block; }
+  #view-login .row-between{
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 12px;
         margin: 4px 0 24px;
     }
-  #login .chk{
+  #view-login .chk{
         display: inline-flex;
         align-items: center;
         gap: 8px;
@@ -2050,7 +2050,7 @@ footer::before {
         cursor: pointer;
         user-select: none;
     }
-  #login .chk input{
+  #view-login .chk input{
         appearance: none;
         -webkit-appearance: none;
         width: 16px; height: 16px;
@@ -2062,11 +2062,11 @@ footer::before {
         flex: none;
         transition: background .16s var(--ease), border-color .16s var(--ease);
     }
-  #login .chk input:checked{
+  #view-login .chk input:checked{
         background: var(--green);
         border-color: var(--green);
     }
-  #login .chk input:checked::after{
+  #view-login .chk input:checked::after{
         content: '';
         position: absolute;
         left: 5px; top: 1.5px;
@@ -2075,14 +2075,14 @@ footer::before {
         border-width: 0 2px 2px 0;
         transform: rotate(45deg);
     }
-  #login .link-sm{
+  #view-login .link-sm{
         font-size: .82rem;
         color: var(--green-2);
         font-weight: 500;
         transition: opacity .16s var(--ease);
     }
-  #login .link-sm:hover{ opacity: .76; }
-  #login .btn-submit{
+  #view-login .link-sm:hover{ opacity: .76; }
+  #view-login .btn-submit{
         width: 100%;
         padding: 12px 20px;
         font-size: .905rem;
@@ -2096,17 +2096,17 @@ footer::before {
         box-shadow: 0 10px 24px -12px rgba(5,150,105,.7), inset 0 1px 0 rgba(255,255,255,.2);
         transition: transform .18s var(--ease), box-shadow .18s var(--ease), background .18s var(--ease);
     }
-  #login .btn-submit:hover:not(:disabled){
+  #view-login .btn-submit:hover:not(:disabled){
         transform: translateY(-1px);
         background: linear-gradient(160deg, #10b981, #059669);
         box-shadow: 0 14px 30px -12px rgba(5,150,105,.75), inset 0 1px 0 rgba(255,255,255,.24);
     }
-  #login .btn-submit:disabled{
+  #view-login .btn-submit:disabled{
         opacity: .62;
         cursor: not-allowed;
         box-shadow: none;
     }
-  #login .divider{
+  #view-login .divider{
         display: flex;
         align-items: center;
         gap: 14px;
@@ -2114,13 +2114,13 @@ footer::before {
         font-size: .76rem;
         color: var(--ink-4);
     }
-  #login .divider::before, #login .divider::after{
+  #view-login .divider::before, #view-login .divider::after{
         content: '';
         flex: 1;
         height: 1px;
         background: var(--line);
     }
-  #login .btn-ghost-full{
+  #view-login .btn-ghost-full{
         display: flex;
         align-items: center;
         justify-content: center;
@@ -2136,25 +2136,25 @@ footer::before {
         cursor: pointer;
         transition: background .18s var(--ease), border-color .18s var(--ease), transform .18s var(--ease);
     }
-  #login .btn-ghost-full:hover{
+  #view-login .btn-ghost-full:hover{
         background: var(--bg-2);
         border-color: #cbd5e1;
         transform: translateY(-1px);
     }
-  #login .legal-tip{
+  #view-login .legal-tip{
         margin-top: 22px;
         font-size: .74rem;
         color: var(--ink-4);
         line-height: 1.7;
         text-align: center;
     }
-  #login .legal-tip a{
+  #view-login .legal-tip a{
         color: var(--ink-3);
         border-bottom: 1px solid var(--line);
         transition: color .16s var(--ease), border-color .16s var(--ease);
     }
-  #login .legal-tip a:hover{ color: var(--green-2); border-bottom-color: rgba(5,150,105,.4); }
-  #login .toast{
+  #view-login .legal-tip a:hover{ color: var(--green-2); border-bottom-color: rgba(5,150,105,.4); }
+  #view-login .toast{
         position: fixed;
         left: 50%;
         bottom: 32px;
@@ -2170,15 +2170,15 @@ footer::before {
         transition: opacity .28s var(--ease), transform .28s var(--ease);
         z-index: 400;
     }
-  #login .toast.show{ opacity: 1; transform: translate(-50%, 0); }
-  #login @media (max-width: 940px){
+  #view-login .toast.show{ opacity: 1; transform: translate(-50%, 0); }
+  @media (max-width: 940px){
         body { grid-template-columns: 1fr; }
-  #login .brand-side{ display: none; }
-  #login .form-side{ padding: 40px 22px; min-height: 100vh; align-content: center; }
+  #view-login .brand-side{ display: none; }
+  #view-login .form-side{ padding: 40px 22px; min-height: 100vh; align-content: center; }
     }
 /* === register === */
 
-  #register :root{
+  #view-register .auth-wrap{
         --ink: #0b1220;
         --ink-2: #1e293b;
         --ink-3: #64748b;
@@ -2192,8 +2192,8 @@ footer::before {
         --green-bg: #ecfdf5;
         --ease: cubic-bezier(.2,.7,.3,1);
     }
-  #register *{ margin: 0; padding: 0; box-sizing: border-box; }
-  #register{
+  #view-register *{ margin: 0; padding: 0; box-sizing: border-box; }
+  #view-register .auth-wrap{
         font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
         color: var(--ink);
         background: #fff;
@@ -2204,10 +2204,10 @@ footer::before {
         grid-template-columns: 1fr 1fr;
         overflow-x: hidden;
     }
-  #register a{ text-decoration: none; color: inherit; }
-  #register button, #register input{ font-family: inherit; }
-  #register ::selection{ background: rgba(5,150,105,.16); }
-  #register .brand-side{
+  #view-register a{ text-decoration: none; color: inherit; }
+  #view-register button, #view-register input{ font-family: inherit; }
+  #view-register ::selection{ background: rgba(5,150,105,.16); }
+  #view-register .brand-side{
         position: relative;
         background: linear-gradient(160deg, #064e3b 0%, #065f46 42%, #047857 100%);
         color: #fff;
@@ -2218,7 +2218,7 @@ footer::before {
         overflow: hidden;
         isolation: isolate;
     }
-  #register .brand-side::before{
+  #view-register .brand-side::before{
         content: '';
         position: absolute;
         inset: 0;
@@ -2230,7 +2230,7 @@ footer::before {
         -webkit-mask-image: radial-gradient(ellipse 76% 66% at 28% 26%, #000 24%, transparent 76%);
         z-index: -1;
     }
-  #register .brand-side::after{
+  #view-register .brand-side::after{
         content: '';
         position: absolute;
         bottom: -180px; right: -140px;
@@ -2240,8 +2240,8 @@ footer::before {
         filter: blur(20px);
         z-index: -1;
     }
-  #register .brand-logo{ display: flex; align-items: center; gap: 11px; }
-  #register .brand-logo .mark{
+  #view-register .brand-logo{ display: flex; align-items: center; gap: 11px; }
+  #view-register .brand-logo .mark{
         width: 34px; height: 34px;
         border-radius: 10px;
         background: linear-gradient(140deg, #10b981, #34d399);
@@ -2250,31 +2250,31 @@ footer::before {
         letter-spacing: -.03em;
         box-shadow: 0 6px 18px -8px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.4);
     }
-  #register .brand-logo span{ font-size: .94rem; font-weight: 650; letter-spacing: -.012em; }
-  #register .brand-body{ position: relative; }
-  #register .brand-body h2{
+  #view-register .brand-logo span{ font-size: .94rem; font-weight: 650; letter-spacing: -.012em; }
+  #view-register .brand-body{ position: relative; }
+  #view-register .brand-body h2{
         font-size: clamp(1.65rem, 2.6vw, 2.32rem);
         font-weight: 700;
         letter-spacing: -.038em;
         line-height: 1.24;
         margin-bottom: 18px;
     }
-  #register .brand-body h2 em{
+  #view-register .brand-body h2 em{
         font-style: normal;
         background: linear-gradient(100deg, #6ee7b7, #a7f3d0);
         -webkit-background-clip: text;
         background-clip: text;
         color: transparent;
     }
-  #register .brand-body > p{
+  #view-register .brand-body > p{
         font-size: .92rem;
         color: rgba(255,255,255,.72);
         line-height: 1.8;
         max-width: 380px;
         margin-bottom: 34px;
     }
-  #register .brand-list{ list-style: none; display: grid; gap: 15px; }
-  #register .brand-list li{
+  #view-register .brand-list{ list-style: none; display: grid; gap: 15px; }
+  #view-register .brand-list li{
         display: flex;
         align-items: flex-start;
         gap: 11px;
@@ -2282,7 +2282,7 @@ footer::before {
         color: rgba(255,255,255,.86);
         line-height: 1.65;
     }
-  #register .brand-list .tick{
+  #view-register .brand-list .tick{
         flex: none;
         width: 19px; height: 19px;
         border-radius: 6px;
@@ -2292,30 +2292,30 @@ footer::before {
         font-size: .62rem; font-weight: 700;
         margin-top: 2px;
     }
-  #register .brand-foot{
+  #view-register .brand-foot{
         font-size: .76rem;
         color: rgba(255,255,255,.5);
         display: flex;
         flex-wrap: wrap;
         gap: 16px;
     }
-  #register .brand-foot a{ transition: color .16s var(--ease); }
-  #register .brand-foot a:hover{ color: #fff; }
-  #register .form-side{
+  #view-register .brand-foot a{ transition: color .16s var(--ease); }
+  #view-register .brand-foot a:hover{ color: #fff; }
+  #view-register .form-side{
         display: grid;
         place-items: center;
         padding: 44px 32px;
     }
-  #register .form-box{
+  #view-register .form-box{
         width: 100%;
         max-width: 384px;
-        animation: boxIn .6s var(--ease) both;
+        animation: login-boxIn .6s var(--ease) both;
     }
-  #register @keyframes boxIn{
+  @keyframes register-boxIn{
         from { opacity: 0; transform: translateY(14px); }
-  #register to{ opacity: 1; transform: none; }
+  to{ opacity: 1; transform: none; }
     }
-  #register .form-back{
+  #view-register .form-back{
         display: inline-flex;
         align-items: center;
         gap: 6px;
@@ -2325,35 +2325,35 @@ footer::before {
         margin-bottom: 28px;
         transition: color .16s var(--ease), transform .16s var(--ease);
     }
-  #register .form-back:hover{ color: var(--green-2); transform: translateX(-2px); }
-  #register .form-box h1{
+  #view-register .form-back:hover{ color: var(--green-2); transform: translateX(-2px); }
+  #view-register .form-box h1{
         font-size: 1.62rem;
         font-weight: 700;
         letter-spacing: -.032em;
         margin-bottom: 8px;
     }
-  #register .form-box .sub{
+  #view-register .form-box .sub{
         font-size: .885rem;
         color: var(--ink-3);
         margin-bottom: 30px;
     }
-  #register .form-box .sub a{
+  #view-register .form-box .sub a{
         color: var(--green-2);
         font-weight: 600;
         border-bottom: 1px solid rgba(5,150,105,.3);
         transition: border-color .16s var(--ease);
     }
-  #register .form-box .sub a:hover{ border-bottom-color: var(--green); }
-  #register .field{ margin-bottom: 16px; }
-  #register .field label{
+  #view-register .form-box .sub a:hover{ border-bottom-color: var(--green); }
+  #view-register .field{ margin-bottom: 16px; }
+  #view-register .field label{
         display: block;
         font-size: .82rem;
         font-weight: 600;
         color: var(--ink-2);
         margin-bottom: 7px;
     }
-  #register .field .wrap{ position: relative; }
-  #register .field input[type="text"], #register .field input[type="email"], #register .field input[type="password"]{
+  #view-register .field .wrap{ position: relative; }
+  #view-register .field input[type="text"], #view-register .field input[type="email"], #view-register .field input[type="password"]{
         width: 100%;
         padding: 11px 15px;
         font-size: .9rem;
@@ -2364,16 +2364,16 @@ footer::before {
         outline: none;
         transition: border-color .18s var(--ease), box-shadow .18s var(--ease);
     }
-  #register .field input::placeholder{ color: var(--ink-4); }
-  #register .field input:focus{
+  #view-register .field input::placeholder{ color: var(--ink-4); }
+  #view-register .field input:focus{
         border-color: #6ee7b7;
         box-shadow: 0 0 0 3px rgba(16,185,129,.14);
     }
-  #register .field input.invalid{
+  #view-register .field input.invalid{
         border-color: #fca5a5;
         box-shadow: 0 0 0 3px rgba(239,68,68,.1);
     }
-  #register .field .toggle-pw{
+  #view-register .field .toggle-pw{
         position: absolute;
         right: 6px; top: 50%;
         transform: translateY(-50%);
@@ -2386,15 +2386,15 @@ footer::before {
         display: grid; place-items: center;
         transition: color .16s var(--ease), background .16s var(--ease);
     }
-  #register .field .toggle-pw:hover{ color: var(--ink-2); background: var(--bg-3); }
-  #register .err{
+  #view-register .field .toggle-pw:hover{ color: var(--ink-2); background: var(--bg-3); }
+  #view-register .err{
         display: none;
         font-size: .76rem;
         color: #dc2626;
         margin-top: 6px;
     }
-  #register .err.show{ display: block; }
-  #register /* 密码强度 */
+  #view-register .err.show{ display: block; }
+  #view-register /* 密码强度 */
     .strength{
         display: flex;
         gap: 4px;
@@ -2402,19 +2402,19 @@ footer::before {
         opacity: 0;
         transition: opacity .24s var(--ease);
     }
-  #register .strength.show{ opacity: 1; }
-  #register .strength i{
+  #view-register .strength.show{ opacity: 1; }
+  #view-register .strength i{
         flex: 1;
         height: 3px;
         border-radius: 100px;
         background: var(--line);
         transition: background .24s var(--ease);
     }
-  #register .strength[data-level="1"] i:nth-child(1){ background: #f87171; }
-  #register .strength[data-level="2"] i:nth-child(-n+2){ background: #fbbf24; }
-  #register .strength[data-level="3"] i:nth-child(-n+3){ background: #34d399; }
-  #register .strength[data-level="4"] i{ background: var(--green); }
-  #register .strength-txt{
+  #view-register .strength[data-level="1"] i:nth-child(1){ background: #f87171; }
+  #view-register .strength[data-level="2"] i:nth-child(-n+2){ background: #fbbf24; }
+  #view-register .strength[data-level="3"] i:nth-child(-n+3){ background: #34d399; }
+  #view-register .strength[data-level="4"] i{ background: var(--green); }
+  #view-register .strength-txt{
         font-size: .72rem;
         color: var(--ink-4);
         margin-top: 5px;
@@ -2422,8 +2422,8 @@ footer::before {
         overflow: hidden;
         transition: height .2s var(--ease);
     }
-  #register .strength-txt.show{ height: 18px; }
-  #register .chk{
+  #view-register .strength-txt.show{ height: 18px; }
+  #view-register .chk{
         display: inline-flex;
         align-items: flex-start;
         gap: 8px;
@@ -2434,7 +2434,7 @@ footer::before {
         line-height: 1.6;
         margin: 6px 0 22px;
     }
-  #register .chk input{
+  #view-register .chk input{
         appearance: none;
         -webkit-appearance: none;
         width: 16px; height: 16px;
@@ -2447,11 +2447,11 @@ footer::before {
         margin-top: 2px;
         transition: background .16s var(--ease), border-color .16s var(--ease);
     }
-  #register .chk input:checked{
+  #view-register .chk input:checked{
         background: var(--green);
         border-color: var(--green);
     }
-  #register .chk input:checked::after{
+  #view-register .chk input:checked::after{
         content: '';
         position: absolute;
         left: 5px; top: 1.5px;
@@ -2460,13 +2460,13 @@ footer::before {
         border-width: 0 2px 2px 0;
         transform: rotate(45deg);
     }
-  #register .chk a{
+  #view-register .chk a{
         color: var(--green-2);
         font-weight: 500;
         border-bottom: 1px solid rgba(5,150,105,.3);
     }
-  #register .chk a:hover{ border-bottom-color: var(--green); }
-  #register .btn-submit{
+  #view-register .chk a:hover{ border-bottom-color: var(--green); }
+  #view-register .btn-submit{
         width: 100%;
         padding: 12px 20px;
         font-size: .905rem;
@@ -2479,17 +2479,17 @@ footer::before {
         box-shadow: 0 10px 24px -12px rgba(5,150,105,.7), inset 0 1px 0 rgba(255,255,255,.2);
         transition: transform .18s var(--ease), box-shadow .18s var(--ease), background .18s var(--ease);
     }
-  #register .btn-submit:hover:not(:disabled){
+  #view-register .btn-submit:hover:not(:disabled){
         transform: translateY(-1px);
         background: linear-gradient(160deg, #10b981, #059669);
         box-shadow: 0 14px 30px -12px rgba(5,150,105,.75), inset 0 1px 0 rgba(255,255,255,.24);
     }
-  #register .btn-submit:disabled{
+  #view-register .btn-submit:disabled{
         opacity: .62;
         cursor: not-allowed;
         box-shadow: none;
     }
-  #register .divider{
+  #view-register .divider{
         display: flex;
         align-items: center;
         gap: 14px;
@@ -2497,13 +2497,13 @@ footer::before {
         font-size: .76rem;
         color: var(--ink-4);
     }
-  #register .divider::before, #register .divider::after{
+  #view-register .divider::before, #view-register .divider::after{
         content: '';
         flex: 1;
         height: 1px;
         background: var(--line);
     }
-  #register .btn-ghost-full{
+  #view-register .btn-ghost-full{
         display: flex;
         align-items: center;
         justify-content: center;
@@ -2519,12 +2519,12 @@ footer::before {
         cursor: pointer;
         transition: background .18s var(--ease), border-color .18s var(--ease), transform .18s var(--ease);
     }
-  #register .btn-ghost-full:hover{
+  #view-register .btn-ghost-full:hover{
         background: var(--bg-2);
         border-color: #cbd5e1;
         transform: translateY(-1px);
     }
-  #register .toast{
+  #view-register .toast{
         position: fixed;
         left: 50%;
         bottom: 32px;
@@ -2542,11 +2542,11 @@ footer::before {
         max-width: calc(100vw - 40px);
         text-align: center;
     }
-  #register .toast.show{ opacity: 1; transform: translate(-50%, 0); }
-  #register @media (max-width: 940px){
+  #view-register .toast.show{ opacity: 1; transform: translate(-50%, 0); }
+  @media (max-width: 940px){
         body { grid-template-columns: 1fr; }
-  #register .brand-side{ display: none; }
-  #register .form-side{ padding: 40px 22px; min-height: 100vh; align-content: center; }
+  #view-register .brand-side{ display: none; }
+  #view-register .form-side{ padding: 40px 22px; min-height: 100vh; align-content: center; }
     }
 
 /* ==========================================================
@@ -2581,6 +2581,145 @@ footer::before {
 @media (max-width: 900px) {
   .toc-view { display: none; }
 }
+
+.demo-badge {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  color: #059669;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  border-radius: 999px;
+  padding: 4px 11px;
+  white-space: nowrap;
+}
+.demo-note {
+  margin-bottom: 18px;
+  padding: 10px 13px;
+  font-size: .78rem;
+  line-height: 1.6;
+  color: #065f46;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  border-radius: 10px;
+}
+.demo-user {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: .82rem;
+  color: var(--ink-3, #64748b);
+}
+.demo-user-name { font-weight: 600; color: var(--ink, #0f172a); max-width: 8em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.demo-user button {
+  font-size: .76rem;
+  color: var(--ink-3, #64748b);
+  background: #fff;
+  border: 1px solid var(--line-2, #eef2f7);
+  border-radius: 7px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+.demo-user button:hover { color: var(--ink, #0f172a); }
+
+.demo-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 32px;
+  transform: translate(-50%, 12px);
+  background: #0b1220;
+  color: #fff;
+  font-size: .85rem;
+  padding: 11px 20px;
+  border-radius: 10px;
+  box-shadow: 0 18px 40px -18px rgba(15, 23, 42, .7);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .28s, transform .28s;
+  z-index: 400;
+  max-width: calc(100vw - 40px);
+  text-align: center;
+}
+.demo-toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+.demo-chat {
+  max-width: 760px;
+  margin: 0 auto;
+  background: #fff;
+  border: 1px solid var(--line, #e8edf3);
+  border-radius: 16px;
+  box-shadow: 0 18px 50px -30px rgba(15, 23, 42, .35);
+  overflow: hidden;
+}
+.demo-chat-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 18px;
+  font-size: .86rem;
+  font-weight: 600;
+  color: var(--ink, #0f172a);
+  border-bottom: 1px solid var(--line, #e8edf3);
+  background: #f8fafc;
+}
+.demo-chat-head span { font-size: .72rem; font-weight: 500; color: var(--ink-4, #94a3b8); }
+.demo-chat-log {
+  height: 340px;
+  overflow-y: auto;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: #fff;
+}
+.demo-msg {
+  max-width: 82%;
+  padding: 11px 14px;
+  border-radius: 12px;
+  font-size: .85rem;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.demo-msg.bot { align-self: flex-start; background: #f1f5f9; color: #1e293b; }
+.demo-msg.user { align-self: flex-end; background: #0f172a; color: #fff; }
+.demo-chat-input {
+  display: flex;
+  gap: 10px;
+  padding: 14px 18px;
+  border-top: 1px solid var(--line, #e8edf3);
+  background: #fff;
+}
+.demo-chat-input textarea {
+  flex: 1;
+  resize: none;
+  border: 1px solid var(--line, #e8edf3);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: .85rem;
+  line-height: 1.6;
+  outline: none;
+}
+.demo-chat-input textarea:focus { border-color: #6ee7b7; box-shadow: 0 0 0 3px rgba(16, 185, 129, .12); }
+.demo-chat-input button {
+  flex-shrink: 0;
+  padding: 0 20px;
+  border: none;
+  border-radius: 10px;
+  background: #0f172a;
+  color: #fff;
+  font-size: .84rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.demo-chat-hint { padding: 0 18px 14px; font-size: .72rem; color: var(--ink-4, #94a3b8); }
+@media (max-width: 720px) {
+  .demo-chat-log { height: 46vh; }
+  .demo-badge { display: none; }
+}
+
 </style>
 </head>
 <body class="intro-lock">
@@ -2604,6 +2743,7 @@ footer::before {
             <div class="logo-mark">ED</div>
             <span class="logo-text">企业决策支持系统</span>
         </a>
+        <span class="demo-badge">离线演示版</span>
         <a href="#login" class="btn-login">注册 / 登录</a>
     </div>
 </header>
@@ -2782,7 +2922,7 @@ footer::before {
     </div>
 </footer>
 
-<button class="totop" id="totop" aria-label="回到顶部">
+<button class="totop" id="home-totop" aria-label="回到顶部">
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
 </button>
 
@@ -2838,22 +2978,22 @@ footer::before {
   <div class="container">
     <div class="doc-wrap">
       <nav class="toc-view" data-for="terms"><div class="toc-title">目录</div>
-            <a href="#s1">一、协议说明与接受</a>
-            <a href="#s2">二、服务内容</a>
-            <a href="#s3">三、账号注册与管理</a>
-            <a href="#s4">四、使用规范</a>
-            <a href="#s5">五、知识产权</a>
-            <a href="#s6">六、服务变更与中止</a>
-            <a href="#s7">七、免责声明</a>
-            <a href="#s8">八、违约与赔偿</a>
-            <a href="#s9">九、条款修改</a>
-            <a href="#s10">十、法律适用与争议解决</a>
-            <a href="#s11">十一、联系我们</a></nav>
+            <a href="#terms-s1">一、协议说明与接受</a>
+            <a href="#terms-s2">二、服务内容</a>
+            <a href="#terms-s3">三、账号注册与管理</a>
+            <a href="#terms-s4">四、使用规范</a>
+            <a href="#terms-s5">五、知识产权</a>
+            <a href="#terms-s6">六、服务变更与中止</a>
+            <a href="#terms-s7">七、免责声明</a>
+            <a href="#terms-s8">八、违约与赔偿</a>
+            <a href="#terms-s9">九、条款修改</a>
+            <a href="#terms-s10">十、法律适用与争议解决</a>
+            <a href="#terms-s11">十一、联系我们</a></nav>
       <main class="doc-body"><div class="doc-intro reveal">
                 本《服务条款》（以下简称"本条款"）由您与企业决策支持系统运营方（以下简称"我们"或"本平台"）共同订立，用于约定双方在使用本平台服务过程中的权利与义务。请您在注册、登录或使用本服务前，完整、仔细地阅读本条款全部内容，特别是以<strong>加粗</strong>方式提示的免除或限制责任条款。
             </div>
 
-            <section id="s1" class="reveal">
+            <section id="terms-s1" class="reveal">
                 <h2><span class="idx">01</span>协议说明与接受</h2>
                 <p>本条款是您与我们之间关于使用本平台服务所达成的协议，构成对双方具有约束力的法律文件。</p>
                 <p>当您点击"同意"、完成注册，或实际使用本服务时，即视为您已充分阅读、理解并接受本条款的全部内容。若您不同意本条款的任何内容，请立即停止注册或使用本服务。</p>
@@ -2864,7 +3004,7 @@ footer::before {
                 </div>
             </section>
 
-            <section id="s2" class="reveal">
+            <section id="terms-s2" class="reveal">
                 <h2><span class="idx">02</span>服务内容</h2>
                 <p>本平台是一款基于历史案例与跨学科理论的决策辅助工具，通过条件策略匹配、多智能体协作等技术，为用户提供战略决策建议、历史案例引用与理论解释。</p>
                 <h3>具体服务形式包括：</h3>
@@ -2879,7 +3019,7 @@ footer::before {
                 </div>
             </section>
 
-            <section id="s3" class="reveal">
+            <section id="terms-s3" class="reveal">
                 <h2><span class="idx">03</span>账号注册与管理</h2>
                 <ul>
                     <li>您应提供真实、准确、完整的注册信息，并在信息变更时及时更新。</li>
@@ -2890,7 +3030,7 @@ footer::before {
                 </ul>
             </section>
 
-            <section id="s4" class="reveal">
+            <section id="terms-s4" class="reveal">
                 <h2><span class="idx">04</span>使用规范</h2>
                 <p>您承诺在使用本服务过程中遵守法律法规与社会公序良俗，不得实施下列行为：</p>
                 <ul>
@@ -2904,7 +3044,7 @@ footer::before {
                 <p>若您违反上述规范，我们有权视情节采取警告、限制功能、暂停或终止服务等措施，并保留追究法律责任的权利。</p>
             </section>
 
-            <section id="s5" class="reveal">
+            <section id="terms-s5" class="reveal">
                 <h2><span class="idx">05</span>知识产权</h2>
                 <h3>平台方权利</h3>
                 <p>本平台的界面设计、程序代码、算法模型、文案结构、商标标识及案例库的组织方式等，其知识产权归我们或相应权利人所有，受法律保护。未经书面许可，任何人不得擅自复制、修改、传播或用于商业目的。</p>
@@ -2914,7 +3054,7 @@ footer::before {
                 <p>本平台针对您的问题生成的建议文本，您可在合法范围内自由使用。我们不对其主张著作权，但保留将其用于模型优化与服务改进的权利，且在使用时会进行去标识化处理。</p>
             </section>
 
-            <section id="s6" class="reveal">
+            <section id="terms-s6" class="reveal">
                 <h2><span class="idx">06</span>服务变更与中止</h2>
                 <p>我们有权根据业务发展、技术升级或合规要求，调整、升级或中止部分服务功能，并将尽合理努力提前通过站内公告等方式告知。</p>
                 <p>发生下列情形时，我们可能暂停或终止向您提供服务，且无需承担违约责任：</p>
@@ -2927,7 +3067,7 @@ footer::before {
                 <p>您可随时停止使用本服务。若您希望注销账号，可通过下方联系方式提出申请。</p>
             </section>
 
-            <section id="s7" class="reveal">
+            <section id="terms-s7" class="reveal">
                 <h2><span class="idx">07</span>免责声明</h2>
                 <div class="note warn">
                     <div class="ico">!</div>
@@ -2943,26 +3083,26 @@ footer::before {
                 <p>在法律允许的最大范围内，对于因使用或无法使用本服务所产生的间接损失、利润损失、商誉损失或数据损失，我们不承担赔偿责任。</p>
             </section>
 
-            <section id="s8" class="reveal">
+            <section id="terms-s8" class="reveal">
                 <h2><span class="idx">08</span>违约与赔偿</h2>
                 <p>因您违反本条款或相关法律法规，导致我们或任何第三方遭受损失（包括但不限于合理的律师费、诉讼费、和解费用），您应予以赔偿并使我们免受损害。</p>
                 <p>若因我们的原因给您的财产造成直接损失，我们将依法承担相应赔偿责任，但赔偿总额以您在损害发生前连续十二个月内为本服务实际支付的费用总额为上限。</p>
             </section>
 
-            <section id="s9" class="reveal">
+            <section id="terms-s9" class="reveal">
                 <h2><span class="idx">09</span>条款修改</h2>
                 <p>我们可能根据法律法规变化或业务调整对本条款进行修订。修订后的条款将在本页面发布，并更新"最近更新"日期。</p>
                 <p>修订内容涉及重大权益变化的，我们将通过站内公告、邮件等方式提前告知。若您在条款更新后继续使用本服务，即视为您接受修订后的条款；若您不接受，应停止使用并申请注销账号。</p>
             </section>
 
-            <section id="s10" class="reveal">
+            <section id="terms-s10" class="reveal">
                 <h2><span class="idx">10</span>法律适用与争议解决</h2>
                 <p>本条款的订立、效力、解释、履行及争议解决，均适用中华人民共和国大陆地区法律（不含冲突法规则）。</p>
                 <p>因本条款产生的争议，双方应首先友好协商解决；协商不成的，任何一方均可向本平台运营方所在地有管辖权的人民法院提起诉讼。</p>
                 <p>本条款任何条款被认定为无效或不可执行的，不影响其余条款的效力。</p>
             </section>
 
-            <section id="s11" class="reveal">
+            <section id="terms-s11" class="reveal">
                 <h2><span class="idx">11</span>联系我们</h2>
                 <p>如您对本条款有任何疑问、意见或投诉，可通过以下方式与我们联系，我们将在收到后 15 个工作日内予以回复：</p>
                 <div class="doc-table-wrap">
@@ -2981,7 +3121,7 @@ footer::before {
 
             <div class="doc-foot">
                 <p>本条款自 2025 年 1 月 1 日起生效。</p>
-                <button class="btn-top" id="backTop">
+                <button class="btn-top" id="terms-backTop">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
                     回到顶部
                 </button>
@@ -3005,21 +3145,21 @@ footer::before {
   <div class="container">
     <div class="doc-wrap">
       <nav class="toc-view" data-for="privacy"><div class="toc-title">目录</div>
-            <a href="#s1">一、引言与承诺</a>
-            <a href="#s2">二、我们收集的信息</a>
-            <a href="#s3">三、信息的使用目的</a>
-            <a href="#s4">四、信息共享与披露</a>
-            <a href="#s5">五、信息存储与保护</a>
-            <a href="#s6">六、您的权利</a>
-            <a href="#s7">七、未成年人保护</a>
-            <a href="#s8">八、第三方服务</a>
-            <a href="#s9">九、政策更新</a>
-            <a href="#s10">十、联系我们</a></nav>
+            <a href="#privacy-s1">一、引言与承诺</a>
+            <a href="#privacy-s2">二、我们收集的信息</a>
+            <a href="#privacy-s3">三、信息的使用目的</a>
+            <a href="#privacy-s4">四、信息共享与披露</a>
+            <a href="#privacy-s5">五、信息存储与保护</a>
+            <a href="#privacy-s6">六、您的权利</a>
+            <a href="#privacy-s7">七、未成年人保护</a>
+            <a href="#privacy-s8">八、第三方服务</a>
+            <a href="#privacy-s9">九、政策更新</a>
+            <a href="#privacy-s10">十、联系我们</a></nav>
       <main class="doc-body"><div class="doc-intro reveal">
                 我们深知个人信息对您的重要性，并将保护您的隐私视为服务的基础。本政策旨在清晰说明：我们会收集哪些信息、为什么收集、如何使用与保护，以及您对自己的信息拥有哪些控制权。我们将遵循合法、正当、必要与诚信原则处理您的个人信息。
             </div>
 
-            <section id="s1" class="reveal">
+            <section id="privacy-s1" class="reveal">
                 <h2><span class="idx">01</span>引言与承诺</h2>
                 <p>本隐私政策适用于您访问和使用企业决策支持系统（以下简称"本平台"）所提供的全部服务。</p>
                 <p>我们承诺：</p>
@@ -3031,7 +3171,7 @@ footer::before {
                 </ul>
             </section>
 
-            <section id="s2" class="reveal">
+            <section id="privacy-s2" class="reveal">
                 <h2><span class="idx">02</span>我们收集的信息</h2>
 
                 <h3>2.1 您主动提供的信息</h3>
@@ -3063,7 +3203,7 @@ footer::before {
                 </div>
             </section>
 
-            <section id="s3" class="reveal">
+            <section id="privacy-s3" class="reveal">
                 <h2><span class="idx">03</span>信息的使用目的</h2>
                 <p>我们仅在下列目的范围内使用您的信息：</p>
                 <ol>
@@ -3077,7 +3217,7 @@ footer::before {
                 <p>若需将您的信息用于本政策未载明的其他目的，我们将事先征得您的同意。</p>
             </section>
 
-            <section id="s4" class="reveal">
+            <section id="privacy-s4" class="reveal">
                 <h2><span class="idx">04</span>信息共享与披露</h2>
                 <p>我们<strong>不会出售、出租或以其他方式交易</strong>您的个人信息。仅在下列情形下可能共享：</p>
                 <ul>
@@ -3088,7 +3228,7 @@ footer::before {
                 </ul>
             </section>
 
-            <section id="s5" class="reveal">
+            <section id="privacy-s5" class="reveal">
                 <h2><span class="idx">05</span>信息存储与保护</h2>
                 <h3>存储地点与期限</h3>
                 <p>您的信息存储于中华人民共和国境内的服务器。我们仅在实现服务目的所必需的期限及法律要求的最短期限内保留您的信息。账号注销后，我们将在 30 日内删除或匿名化处理您的个人信息，法律法规另有规定的除外。</p>
@@ -3106,7 +3246,7 @@ footer::before {
                 </div>
             </section>
 
-            <section id="s6" class="reveal">
+            <section id="privacy-s6" class="reveal">
                 <h2><span class="idx">06</span>您的权利</h2>
                 <p>依据相关法律法规，您对自己的个人信息享有以下权利：</p>
                 <div class="doc-table-wrap">
@@ -3127,24 +3267,24 @@ footer::before {
                 <p>行使上述权利，请通过第十条所列方式联系我们。为保障安全，我们可能需要先验证您的身份，并将在 15 个工作日内答复。</p>
             </section>
 
-            <section id="s7" class="reveal">
+            <section id="privacy-s7" class="reveal">
                 <h2><span class="idx">07</span>未成年人保护</h2>
                 <p>本服务主要面向企业与成年个人用户。我们不会主动向未满 14 周岁的儿童收集个人信息。若您是未成年人，请在监护人指导下使用本服务。如我们发现无意中收集了儿童的个人信息，将尽快删除。</p>
                 <p>若您是监护人，发现未成年人未经您同意向我们提供了信息，请联系我们予以删除。</p>
             </section>
 
-            <section id="s8" class="reveal">
+            <section id="privacy-s8" class="reveal">
                 <h2><span class="idx">08</span>第三方服务</h2>
                 <p>为实现智能分析能力，本平台可能调用第三方大模型服务。在此过程中，我们会尽可能对发送的内容进行去标识化处理，不传递您的账号身份信息。</p>
                 <p>本平台可能包含指向第三方网站的链接。该等网站的信息处理行为由第三方自行负责，建议您在使用前阅读其隐私政策。</p>
             </section>
 
-            <section id="s9" class="reveal">
+            <section id="privacy-s9" class="reveal">
                 <h2><span class="idx">09</span>政策更新</h2>
                 <p>我们可能适时修订本政策。修订后的版本将在本页面发布并更新顶部日期。涉及重大变更（如收集范围扩大、使用目的改变、共享对象调整）时，我们将通过醒目方式另行提示，必要时重新征得您的同意。</p>
             </section>
 
-            <section id="s10" class="reveal">
+            <section id="privacy-s10" class="reveal">
                 <h2><span class="idx">10</span>联系我们</h2>
                 <p>如您对本政策有任何疑问、意见或投诉，或希望行使上述权利，请联系我们：</p>
                 <div class="doc-table-wrap">
@@ -3165,7 +3305,7 @@ footer::before {
 
             <div class="doc-foot">
                 <p>本政策自 2025 年 1 月 1 日起生效。</p>
-                <button class="btn-top" id="backTop">
+                <button class="btn-top" id="privacy-backTop">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
                     回到顶部
                 </button>
@@ -3187,22 +3327,22 @@ footer::before {
   <div class="container">
     <div class="doc-wrap">
       <nav class="toc-view" data-for="cookie"><div class="toc-title">目录</div>
-            <a href="#s1">一、什么是 Cookie</a>
-            <a href="#s2">二、我们使用的类型</a>
-            <a href="#s3">三、管理您的偏好</a>
-            <a href="#s4">四、浏览器端设置</a>
-            <a href="#s5">五、联系我们</a></nav>
+            <a href="#cookie-s1">一、什么是 Cookie</a>
+            <a href="#cookie-s2">二、我们使用的类型</a>
+            <a href="#cookie-s3">三、管理您的偏好</a>
+            <a href="#cookie-s4">四、浏览器端设置</a>
+            <a href="#cookie-s5">五、联系我们</a></nav>
       <main class="doc-body"><div class="doc-intro reveal">
                 Cookie 是网站存储在您浏览器中的小型文本文件，用于记住您的偏好、维持登录状态并帮助我们了解服务的使用情况。本页面说明我们使用了哪些类型的 Cookie，您也可以在此直接调整非必要 Cookie 的开关。
             </div>
 
-            <section id="s1" class="reveal">
+            <section id="cookie-s1" class="reveal">
                 <h2><span class="idx">01</span>什么是 Cookie</h2>
                 <p>当您访问本平台时，服务器会向您的浏览器发送一段标识信息，浏览器将其保存在本地。下次访问时，浏览器会将这些信息回传，使网站能够"认出"您。</p>
                 <p>除 Cookie 外，我们还可能使用 localStorage 等技术保存少量本地状态（例如界面偏好）。本政策中提及的 Cookie 一词，涵盖此类同类技术。</p>
             </section>
 
-            <section id="s2" class="reveal">
+            <section id="cookie-s2" class="reveal">
                 <h2><span class="idx">02</span>我们使用的类型</h2>
                 <div class="doc-table-wrap">
                     <table class="doc-table">
@@ -3223,7 +3363,7 @@ footer::before {
                 </div>
             </section>
 
-            <section id="s3" class="reveal">
+            <section id="cookie-s3" class="reveal">
                 <h2><span class="idx">03</span>管理您的偏好</h2>
                 <p>您可以按类别开启或关闭非必要的 Cookie。您的选择会保存在本地浏览器中，下次访问时自动生效。</p>
 
@@ -3259,13 +3399,13 @@ footer::before {
                 </div>
 
                 <div class="ck-actions">
-                    <button class="ck-btn primary" id="ckSave">保存偏好</button>
-                    <button class="ck-btn ghost" id="ckReset">恢复默认</button>
-                    <span class="ck-saved" id="ckSaved">✓ 已保存</span>
+                    <button class="ck-btn primary" id="cookie-ckSave">保存偏好</button>
+                    <button class="ck-btn ghost" id="cookie-ckReset">恢复默认</button>
+                    <span class="ck-saved" id="cookie-ckSaved">✓ 已保存</span>
                 </div>
             </section>
 
-            <section id="s4" class="reveal">
+            <section id="cookie-s4" class="reveal">
                 <h2><span class="idx">04</span>浏览器端设置</h2>
                 <p>您也可以通过浏览器自行管理或清除 Cookie。以下是主流浏览器的设置路径：</p>
                 <ul>
@@ -3280,7 +3420,7 @@ footer::before {
                 </div>
             </section>
 
-            <section id="s5" class="reveal">
+            <section id="cookie-s5" class="reveal">
                 <h2><span class="idx">05</span>联系我们</h2>
                 <p>如您对 Cookie 的使用有任何疑问，欢迎通过以下方式联系我们：</p>
                 <div class="doc-table-wrap">
@@ -3299,7 +3439,7 @@ footer::before {
 
             <div class="doc-foot">
                 <p>本页面内容自 2025 年 1 月 1 日起适用。</p>
-                <button class="btn-top" id="backTop">
+                <button class="btn-top" id="cookie-backTop">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
                     回到顶部
                 </button>
@@ -3321,24 +3461,24 @@ footer::before {
   <div class="container">
     <div class="doc-wrap">
       <nav class="toc-view" data-for="disclaimer"><div class="toc-title">目录</div>
-            <a href="#s1">一、内容性质声明</a>
-            <a href="#s2">二、不构成专业意见</a>
-            <a href="#s3">三、技术与数据局限</a>
-            <a href="#s4">四、决策风险自担</a>
-            <a href="#s5">五、外部链接</a>
-            <a href="#s6">六、责任范围</a>
-            <a href="#s7">七、声明更新</a></nav>
+            <a href="#disclaimer-s1">一、内容性质声明</a>
+            <a href="#disclaimer-s2">二、不构成专业意见</a>
+            <a href="#disclaimer-s3">三、技术与数据局限</a>
+            <a href="#disclaimer-s4">四、决策风险自担</a>
+            <a href="#disclaimer-s5">五、外部链接</a>
+            <a href="#disclaimer-s6">六、责任范围</a>
+            <a href="#disclaimer-s7">七、声明更新</a></nav>
       <main class="doc-body"><div class="doc-intro reveal">
                 本页面是我们对服务性质与技术边界的正式说明。请您在使用前完整阅读，尤其是第二、三、四条——它们直接关系到您如何正确理解和使用本平台的输出内容。
             </div>
 
-            <section id="s1" class="reveal">
+            <section id="disclaimer-s1" class="reveal">
                 <h2><span class="idx">01</span>内容性质声明</h2>
                 <p>本平台生成的所有建议、分析、案例引用与理论解释，均为<strong>基于历史案例与算法推演的辅助性参考信息</strong>。</p>
                 <p>其价值在于为您提供多元视角、历史经验参照与可追溯的论证线索，而非替代您的独立判断。任何输出内容都不应被视为唯一答案或最终结论。</p>
             </section>
 
-            <section id="s2" class="reveal">
+            <section id="disclaimer-s2" class="reveal">
                 <h2><span class="idx">02</span>不构成专业意见</h2>
                 <div class="note warn">
                     <div class="ico">!</div>
@@ -3352,7 +3492,7 @@ footer::before {
                 <p>本平台输出内容不可作为上述专业服务的替代方案，亦不构成对任何交易的推荐或背书。</p>
             </section>
 
-            <section id="s3" class="reveal">
+            <section id="disclaimer-s3" class="reveal">
                 <h2><span class="idx">03</span>技术与数据局限</h2>
                 <h3>3.1 模型固有局限</h3>
                 <p>本平台部分环节依赖大语言模型。该技术存在以下已知局限：</p>
@@ -3367,19 +3507,19 @@ footer::before {
                 <p>我们尽力保证案例库的准确与完整，但不能排除存在录入偏差、信息滞后或个案缺失的情况。若您发现内容有误，欢迎通过反馈入口告知我们。</p>
             </section>
 
-            <section id="s4" class="reveal">
+            <section id="disclaimer-s4" class="reveal">
                 <h2><span class="idx">04</span>决策风险自担</h2>
                 <p>您基于本平台内容所作出的任何决策，包括但不限于业务调整、市场进入、产品定价、组织变革、个人职业选择等，<strong>其风险与后果由您自行承担</strong>。</p>
                 <p>我们建议您在作出重大决策前，结合内部数据、行业调研与专业意见进行交叉验证，并为决策保留必要的试错空间。</p>
             </section>
 
-            <section id="s5" class="reveal">
+            <section id="disclaimer-s5" class="reveal">
                 <h2><span class="idx">05</span>外部链接</h2>
                 <p>本平台可能包含指向第三方网站或资源的链接，仅为方便您查阅。我们不对该等第三方内容的准确性、合法性、安全性或可用性作出任何保证，也不对其行为承担责任。</p>
                 <p>您访问第三方网站时，应遵守该网站的服务条款与隐私政策。</p>
             </section>
 
-            <section id="s6" class="reveal">
+            <section id="disclaimer-s6" class="reveal">
                 <h2><span class="idx">06</span>责任范围</h2>
                 <p>在法律法规允许的最大范围内：</p>
                 <ul>
@@ -3390,7 +3530,7 @@ footer::before {
                 <p>本条不排除依法不得排除或限制的责任。</p>
             </section>
 
-            <section id="s7" class="reveal">
+            <section id="disclaimer-s7" class="reveal">
                 <h2><span class="idx">07</span>声明更新</h2>
                 <p>我们可能根据技术演进与法律要求更新本声明。更新后的版本将在本页面发布，并同步修改顶部日期。建议您定期查阅。</p>
                 <p>相关文件：<a class="link" href="#terms">《服务条款》</a> · <a class="link" href="#privacy">《隐私政策》</a></p>
@@ -3398,7 +3538,7 @@ footer::before {
 
             <div class="doc-foot">
                 <p>本声明自 2025 年 1 月 1 日起生效。</p>
-                <button class="btn-top" id="backTop">
+                <button class="btn-top" id="disclaimer-backTop">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
                     回到顶部
                 </button>
@@ -3420,19 +3560,19 @@ footer::before {
   <div class="container">
     <div class="doc-wrap">
       <nav class="toc-view" data-for="about"><div class="toc-title">目录</div>
-            <a href="#s1">一、我们是谁</a>
-            <a href="#s2">二、为什么要做</a>
-            <a href="#s3">三、核心思路</a>
-            <a href="#s4">四、技术路线</a>
-            <a href="#s5">五、适用场景</a>
-            <a href="#s6">六、与同类方案的区别</a>
-            <a href="#s7">七、项目进展</a>
-            <a href="#s8">八、联系我们</a></nav>
+            <a href="#about-s1">一、我们是谁</a>
+            <a href="#about-s2">二、为什么要做</a>
+            <a href="#about-s3">三、核心思路</a>
+            <a href="#about-s4">四、技术路线</a>
+            <a href="#about-s5">五、适用场景</a>
+            <a href="#about-s6">六、与同类方案的区别</a>
+            <a href="#about-s7">七、项目进展</a>
+            <a href="#about-s8">八、联系我们</a></nav>
       <main class="doc-body"><div class="doc-intro reveal">
                 HEIT-DSS 是一个面向企业或个人的战略决策智能支持系统。它的目标很朴素：让每一次重要的战略选择，都能找到历史上的参照、理论上的解释，以及可以复核的依据。
             </div>
 
-            <section id="s1" class="reveal">
+            <section id="about-s1" class="reveal">
                 <h2><span class="idx">01</span>我们是谁</h2>
                 <p>我们是一支来自北京邮电大学人工智能专业的研究与开发团队，长期关注大语言模型在垂直决策场景中的落地问题。</p>
                 <p>在研究中我们反复遇到同一个矛盾：通用大模型能快速给出建议，但这些建议往往缺乏依据、难以验证；而传统战略咨询虽然严谨，却周期长、成本高，难以规模化复用。</p>
@@ -3456,7 +3596,7 @@ footer::before {
                 </div>
             </section>
 
-            <section id="s2" class="reveal">
+            <section id="about-s2" class="reveal">
                 <h2><span class="idx">02</span>为什么要做</h2>
                 <div class="mission">
                     <blockquote>让战略决策<span class="grad">有史可依，有据可查</span></blockquote>
@@ -3466,7 +3606,7 @@ footer::before {
                 <p>但这些经验散落在案例、传记与研究文献中，人与人的传递效率极低。我们想做的，是把这套隐性的、依赖专家记忆的判断方式，转化为可检索、可复用、可验证的系统能力。</p>
             </section>
 
-            <section id="s3" class="reveal">
+            <section id="about-s3" class="reveal">
                 <h2><span class="idx">03</span>核心思路</h2>
                 <p>我们不追求"更大的模型"，而是追求<strong>更好的知识组织方式</strong>。</p>
                 <ul>
@@ -3477,7 +3617,7 @@ footer::before {
                 </ul>
             </section>
 
-            <section id="s4" class="reveal">
+            <section id="about-s4" class="reveal">
                 <h2><span class="idx">04</span>技术路线</h2>
                 <div class="about-grid">
                     <div class="about-card">
@@ -3503,7 +3643,7 @@ footer::before {
                 </div>
             </section>
 
-            <section id="s5" class="reveal">
+            <section id="about-s5" class="reveal">
                 <h2><span class="idx">05</span>适用场景</h2>
                 <h3>企业方向</h3>
                 <ul>
@@ -3521,7 +3661,7 @@ footer::before {
                 </ul>
             </section>
 
-            <section id="s6" class="reveal">
+            <section id="about-s6" class="reveal">
                 <h2><span class="idx">06</span>与同类方案的区别</h2>
                 <div class="doc-table-wrap">
                     <table class="doc-table">
@@ -3545,7 +3685,7 @@ footer::before {
                 </div>
             </section>
 
-            <section id="s7" class="reveal">
+            <section id="about-s7" class="reveal">
                 <h2><span class="idx">07</span>项目进展</h2>
                 <ul>
                     <li>历史案例库构建（多行业、多年代）——已完成</li>
@@ -3560,7 +3700,7 @@ footer::before {
                 </div>
             </section>
 
-            <section id="s8" class="reveal">
+            <section id="about-s8" class="reveal">
                 <h2><span class="idx">08</span>联系我们</h2>
                 <p>无论是产品建议、合作意向还是学术交流，都欢迎与我们取得联系。</p>
                 <div class="doc-table-wrap">
@@ -3580,7 +3720,7 @@ footer::before {
 
             <div class="doc-foot">
                 <p>感谢你读到这里。</p>
-                <button class="btn-top" id="backTop">
+                <button class="btn-top" id="about-backTop">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
                     回到顶部
                 </button>
@@ -3615,6 +3755,7 @@ footer::before {
 
 <main class="form-side">
     <div class="form-box">
+        <div class="demo-note">离线演示：任意账号密码即可进入，数据只保存在本机，不会上传服务器。</div>
         <a href="#home" class="form-back">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
             返回首页
@@ -3625,36 +3766,36 @@ footer::before {
 
         <form id="loginForm" novalidate>
             <div class="field">
-                <label for="account">邮箱或用户名</label>
-                <input type="text" id="account" name="account" placeholder="请输入邮箱或用户名" autocomplete="username">
-                <div class="err" id="err-account">请输入账号</div>
+                <label for="login-account">邮箱或用户名</label>
+                <input type="text" id="login-account" name="account" placeholder="请输入邮箱或用户名" autocomplete="username">
+                <div class="err" id="login-err-account">请输入账号</div>
             </div>
 
             <div class="field">
-                <label for="password">密码</label>
+                <label for="login-password">密码</label>
                 <div class="wrap">
-                    <input type="password" id="password" name="password" placeholder="请输入密码" autocomplete="current-password" style="padding-right:46px;">
-                    <button type="button" class="toggle-pw" id="togglePw" aria-label="显示密码">
+                    <input type="password" id="login-password" name="password" placeholder="请输入密码" autocomplete="current-password" style="padding-right:46px;">
+                    <button type="button" class="toggle-pw" id="login-togglePw" aria-label="显示密码">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
                     </button>
                 </div>
-                <div class="err" id="err-password">请输入密码</div>
+                <div class="err" id="login-err-password">请输入密码</div>
             </div>
 
             <div class="row-between">
                 <label class="chk">
-                    <input type="checkbox" id="remember">
+                    <input type="checkbox" id="login-remember">
                     <span>记住我</span>
                 </label>
                 <a href="#terms&a=s4" class="link-sm">忘记密码？</a>
             </div>
 
-            <button type="submit" class="btn-submit" id="submitBtn">登录</button>
+            <button type="submit" class="btn-submit" id="login-submitBtn">登录</button>
         </form>
 
         <div class="divider">或</div>
 
-        <button type="button" class="btn-ghost-full" id="guestBtn">
+        <button type="button" class="btn-ghost-full" id="login-guestBtn">
             免登录体验
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
         </button>
@@ -3666,7 +3807,7 @@ footer::before {
     </div>
 </main>
 
-<div class="toast" id="toast"></div>
+<div class="toast" id="login-toast"></div>
 
 </div>
 </section>
@@ -3697,6 +3838,7 @@ footer::before {
 
 <main class="form-side">
     <div class="form-box">
+        <div class="demo-note">离线演示：任意账号密码即可进入，数据只保存在本机，不会上传服务器。</div>
         <a href="#home" class="form-back">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
             返回首页
@@ -3707,55 +3849,55 @@ footer::before {
 
         <form id="regForm" novalidate>
             <div class="field">
-                <label for="username">用户名</label>
-                <input type="text" id="username" placeholder="2-20 个字符" autocomplete="username">
-                <div class="err" id="err-username">用户名至少 2 个字符</div>
+                <label for="register-username">用户名</label>
+                <input type="text" id="register-username" placeholder="2-20 个字符" autocomplete="username">
+                <div class="err" id="register-err-username">用户名至少 2 个字符</div>
             </div>
 
             <div class="field">
-                <label for="email">邮箱</label>
-                <input type="email" id="email" placeholder="you@example.com" autocomplete="email">
-                <div class="err" id="err-email">请输入有效的邮箱地址</div>
+                <label for="register-email">邮箱</label>
+                <input type="email" id="register-email" placeholder="you@example.com" autocomplete="email">
+                <div class="err" id="register-err-email">请输入有效的邮箱地址</div>
             </div>
 
             <div class="field">
-                <label for="password">密码</label>
+                <label for="register-password">密码</label>
                 <div class="wrap">
-                    <input type="password" id="password" placeholder="至少 8 位，含字母与数字" autocomplete="new-password" style="padding-right:46px;">
-                    <button type="button" class="toggle-pw" id="togglePw" aria-label="显示密码">
+                    <input type="password" id="register-password" placeholder="至少 8 位，含字母与数字" autocomplete="new-password" style="padding-right:46px;">
+                    <button type="button" class="toggle-pw" id="register-togglePw" aria-label="显示密码">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
                     </button>
                 </div>
-                <div class="strength" id="strength"><i></i><i></i><i></i><i></i></div>
-                <div class="strength-txt" id="strengthTxt"></div>
-                <div class="err" id="err-password">密码至少 8 位，且需同时包含字母与数字</div>
+                <div class="strength" id="register-strength"><i></i><i></i><i></i><i></i></div>
+                <div class="strength-txt" id="register-strengthTxt"></div>
+                <div class="err" id="register-err-password">密码至少 8 位，且需同时包含字母与数字</div>
             </div>
 
             <div class="field">
-                <label for="password2">确认密码</label>
-                <input type="password" id="password2" placeholder="请再次输入密码" autocomplete="new-password">
-                <div class="err" id="err-password2">两次输入的密码不一致</div>
+                <label for="register-password2">确认密码</label>
+                <input type="password" id="register-password2" placeholder="请再次输入密码" autocomplete="new-password">
+                <div class="err" id="register-err-password2">两次输入的密码不一致</div>
             </div>
 
             <label class="chk">
-                <input type="checkbox" id="agree">
+                <input type="checkbox" id="register-agree">
                 <span>我已阅读并同意<a href="#terms" target="_blank">《服务条款》</a>与<a href="#privacy" target="_blank">《隐私政策》</a></span>
             </label>
-            <div class="err" id="err-agree" style="margin:-16px 0 16px;">请先阅读并同意相关条款</div>
+            <div class="err" id="register-err-agree" style="margin:-16px 0 16px;">请先阅读并同意相关条款</div>
 
-            <button type="submit" class="btn-submit" id="submitBtn">注册</button>
+            <button type="submit" class="btn-submit" id="register-submitBtn">注册</button>
         </form>
 
         <div class="divider">或</div>
 
-        <button type="button" class="btn-ghost-full" id="guestBtn">
+        <button type="button" class="btn-ghost-full" id="register-guestBtn">
             免登录体验
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
         </button>
     </div>
 </main>
 
-<div class="toast" id="toast"></div>
+<div class="toast" id="register-toast"></div>
 
 </div>
 </section>
@@ -3763,48 +3905,24 @@ footer::before {
 <section class="view" id="view-app" hidden>
   <section class="doc-hero">
     <div class="container">
-      <div class="doc-eyebrow reveal in">决策工作台</div>
-      <h1 class="reveal in">开始你的<span class="grad">决策分析</span></h1>
-      <p class="doc-meta reveal in"><span>体验版 · 免登录</span><span class="dot"></span><span>历史案例 + 跨学科理论</span></p>
+      <div class="doc-eyebrow reveal in">决策工作台 · 离线演示</div>
+      <h1 class="reveal in">试试<span class="grad">条件识别</span></h1>
+      <p class="doc-meta reveal in"><span>离线演示</span><span class="dot"></span><span>回复为内置示例</span></p>
     </div>
   </section>
   <div class="container">
-    <div class="doc-wrap" style="grid-template-columns:1fr;max-width:760px;">
-      <main class="doc-body">
-        <div class="doc-intro reveal in">
-          决策工作台是全功能对话界面，通过条件策略匹配与多智能体协作，为你生成带有历史案例引用与理论依据的战略建议。
-        </div>
-        <div class="note warn">
-          <div class="ico">!</div>
-          <div><strong>当前为离线单文件版本。</strong>完整的决策对话功能需要连接后端服务（<code>main.py</code>）与模型接口，因此在此版本中暂不可用。其余所有页面（服务条款、隐私政策、Cookie 设置、免责声明、关于我们、登录、注册）均可正常浏览与操作。</div>
-        </div>
-        <section>
-          <h2><span class="idx">01</span>如何获得完整功能</h2>
-          <ul>
-            <li>打开项目中的 <code>frontend/function.html</code>，并启动后端服务后即可使用完整对话界面。</li>
-            <li>后端接口就绪后，登录与注册页面也可完成真实的账号操作。</li>
-            <li>本离线版适合用于<strong>演示、评审与内容查阅</strong>，所有页脚链接与条款页面均可正常跳转。</li>
-          </ul>
-        </section>
-        <section>
-          <h2><span class="idx">02</span>建议先了解</h2>
-          <ul>
-            <li><a class="link" href="#about">关于我们 —— 产品理念与技术路线</a></li>
-            <li><a class="link" href="#disclaimer">免责声明 —— 正确理解 AI 输出的性质</a></li>
-            <li><a class="link" href="#terms">服务条款 —— 使用规范与账号约定</a></li>
-          </ul>
-        </section>
-        <div class="doc-foot">
-          <p>感谢你的理解。</p>
-          <a class="btn-top" href="#home" style="text-decoration:none;">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
-            返回首页
-          </a>
-        </div>
-      </main>
+    <div class="demo-chat">
+      <div class="demo-chat-head">演示对话 <span>不会上传任何数据</span></div>
+      <div class="demo-chat-log" id="demoChatLog"></div>
+      <div class="demo-chat-input">
+        <textarea id="demoInput" rows="2" placeholder="例如：我们现金流紧张，融资遇冷，客户回款慢，怎么办？"></textarea>
+        <button type="button" id="demoSend">发送</button>
+      </div>
+      <div class="demo-chat-hint">离线演示：回复是内置示例；真实分析请部署后端后访问 function.html。</div>
     </div>
   </div>
 </section>
+
 
 <button class="totop" id="totop" aria-label="回到顶部">
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
@@ -3849,7 +3967,7 @@ footer::before {
       setTimeout(() => {
         // 各条款页的 s1..s11 会重复，必须在当前视图内查找
         const root = document.getElementById('view-' + route);
-        const t = root && root.querySelector('#' + anchor);
+        const t = root && root.querySelector('#' + route + '-' + anchor);
         if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }, 80);
     }
@@ -3905,8 +4023,9 @@ footer::before {
   }
   window.addEventListener('scroll', onScroll, { passive: true });
 
-  const totop = document.getElementById('totop');
-  if (totop) totop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+  document.querySelectorAll('.totop').forEach(btn => {
+    btn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+  });
 
   /* ---------- 条款页目录高亮 ---------- */
   function initToc() {
@@ -3984,23 +4103,88 @@ footer::before {
   runIntro();
 })();
 
-/* ---------- 登录 / 注册表单 ---------- */
+/* ---------- 离线演示：本地登录 / 内置对话 ---------- */
 (function () {
+  const USER_KEY = 'edss_demo_user';
+  const CHAT_KEY = 'edss_demo_chat';
+  const $ = id => document.getElementById(id);
+
+  // 某些浏览器在 file:// 下会禁用 localStorage，这里保留内存兜底
+  let memUser = null;
+  let memChat = [];
+
   function toast(msg) {
-    let el = document.getElementById('sfToast');
+    let el = $('sfToast');
     if (!el) {
       el = document.createElement('div');
       el.id = 'sfToast';
-      el.style.cssText = 'position:fixed;left:50%;bottom:32px;transform:translate(-50%,16px);background:#0b1220;color:#fff;font-size:.855rem;padding:11px 20px;border-radius:10px;box-shadow:0 18px 40px -18px rgba(15,23,42,.7);opacity:0;pointer-events:none;transition:opacity .28s,transform .28s;z-index:400;max-width:calc(100vw - 40px);text-align:center;';
+      el.className = 'demo-toast';
       document.body.appendChild(el);
     }
     el.textContent = msg;
-    requestAnimationFrame(() => { el.style.opacity = '1'; el.style.transform = 'translate(-50%,0)'; });
-    clearTimeout(el._t);
-    el._t = setTimeout(() => { el.style.opacity = '0'; el.style.transform = 'translate(-50%,16px)'; }, 2800);
+    el.classList.add('show');
+    clearTimeout(el._timer);
+    el._timer = setTimeout(() => el.classList.remove('show'), 2800);
   }
 
-  // 密码显隐
+  function getUser() {
+    try {
+      const raw = localStorage.getItem(USER_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (e) { /* file:// 下可能被禁用 */ }
+    return memUser;
+  }
+  function setUser(u) {
+    memUser = u;
+    try {
+      if (u) localStorage.setItem(USER_KEY, JSON.stringify(u));
+      else localStorage.removeItem(USER_KEY);
+    } catch (e) { /* 忽略 */ }
+  }
+
+  function renderHeader() {
+    const user = getUser();
+    const link = document.querySelector('#header .btn-login');
+    let chip = $('demoUserChip');
+
+    if (user) {
+      if (link) { link.textContent = '进入演示'; link.setAttribute('href', '#app'); }
+      if (!chip) {
+        chip = document.createElement('div');
+        chip.id = 'demoUserChip';
+        chip.className = 'demo-user';
+        const name = document.createElement('span');
+        name.className = 'demo-user-name';
+        const out = document.createElement('button');
+        out.type = 'button';
+        out.textContent = '退出';
+        chip.appendChild(name);
+        chip.appendChild(out);
+        const nav = document.querySelector('#header .nav-inner');
+        if (nav) nav.appendChild(chip);
+        out.addEventListener('click', () => {
+          setUser(null);
+          toast('已退出演示');
+          location.hash = '#home';
+          renderHeader();
+        });
+      }
+      const nameEl = chip.querySelector('.demo-user-name');
+      if (nameEl) nameEl.textContent = user.username;
+    } else {
+      if (link) { link.textContent = '注册 / 登录'; link.setAttribute('href', '#login'); }
+      if (chip) chip.remove();
+    }
+  }
+
+  function loginDone(name) {
+    setUser({ username: name || '演示用户', at: Date.now() });
+    renderHeader();
+    toast('演示模式：已登录，数据仅保存在本机');
+    location.hash = '#app';
+  }
+
+  /* 密码显隐 */
   document.querySelectorAll('.toggle-pw').forEach(btn => {
     btn.addEventListener('click', () => {
       const box = btn.closest('.wrap');
@@ -4009,88 +4193,154 @@ footer::before {
       const show = inp.type === 'password';
       inp.type = show ? 'text' : 'password';
       btn.setAttribute('aria-label', show ? '隐藏密码' : '显示密码');
-      btn.style.color = show ? 'var(--green-2)' : '';
     });
   });
 
-  // 密码强度
-  const pw = document.querySelector('#view-register #password');
-  const strengthEl = document.getElementById('strength');
-  const strengthTxt = document.getElementById('strengthTxt');
-  if (pw && strengthEl) {
-    const LABELS = ['', '弱', '一般', '较强', '很强'];
-    pw.addEventListener('input', () => {
-      const v = pw.value;
-      if (!v) { strengthEl.classList.remove('show'); strengthTxt.classList.remove('show'); return; }
-      let score = 0;
-      if (v.length >= 8) score++;
-      if (/[a-zA-Z]/.test(v) && /\d/.test(v)) score++;
-      if (/[^a-zA-Z0-9]/.test(v)) score++;
-      if (v.length >= 12) score++;
-      score = Math.max(1, Math.min(4, score));
-      strengthEl.classList.add('show');
-      strengthEl.dataset.level = score;
-      strengthTxt.classList.add('show');
-      strengthTxt.textContent = '密码强度：' + LABELS[score];
-    });
-  }
-
-  // 登录表单（限定在 view-login 内，避免与注册页的重复 id 冲突）
-  const loginView = document.getElementById('view-login');
-  const $l = id => loginView.querySelector('#' + id);
-  const loginForm = $l('loginForm');
+  /* 登录（本地模拟） */
+  const loginForm = $('loginForm');
   if (loginForm) {
-    loginForm.addEventListener('submit', (e) => {
+    loginForm.addEventListener('submit', e => {
       e.preventDefault();
-      const acc = $l('account');
-      const p = $l('password');
+      const acc = $('login-account');
+      const p = $('login-password');
       let ok = true;
-      if (!acc.value.trim()) { acc.classList.add('invalid'); $l('err-account').classList.add('show'); ok = false; }
-      if (!p.value) { p.classList.add('invalid'); $l('err-password').classList.add('show'); ok = false; }
+      if (!acc.value.trim()) { acc.classList.add('invalid'); $('login-err-account').classList.add('show'); ok = false; }
+      if (!p.value) { p.classList.add('invalid'); $('login-err-password').classList.add('show'); ok = false; }
       if (!ok) return;
-      const btn = $l('submitBtn');
-      btn.disabled = true; btn.textContent = '登录中…';
-      setTimeout(() => { btn.disabled = false; btn.textContent = '登录'; toast('后端接口尚未接入，暂时无法完成登录'); }, 900);
+      loginDone(acc.value.trim());
     });
-    ['account', 'password'].forEach(id => {
-      const el = $l(id);
-      if (el) el.addEventListener('input', () => { el.classList.remove('invalid'); const e2 = $l('err-' + id); if (e2) e2.classList.remove('show'); });
+    [['login-account', 'login-err-account'], ['login-password', 'login-err-password']].forEach(([id, errId]) => {
+      const el = $(id);
+      if (el) el.addEventListener('input', () => { el.classList.remove('invalid'); const err = $(errId); if (err) err.classList.remove('show'); });
+    });
+  }
+  const guestLogin = $('login-guestBtn');
+  if (guestLogin) guestLogin.addEventListener('click', () => { location.hash = '#app'; });
+
+  /* 注册（本地模拟） */
+  const regForm = $('regForm');
+  if (regForm) {
+    const agreeBox = $('register-agree');
+    regForm.addEventListener('submit', e => {
+      e.preventDefault();
+      const u = $('register-username');
+      const em = $('register-email');
+      const p1 = $('register-password');
+      const p2 = $('register-password2');
+      let ok = true;
+      const err = (id, on) => { const box = $(id); if (box) box.classList.toggle('show', on); };
+
+      if (u.value.trim().length < 2) { u.classList.add('invalid'); err('register-err-username', true); ok = false; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em.value.trim())) { em.classList.add('invalid'); err('register-err-email', true); ok = false; }
+      if (!(p1.value.length >= 8 && /[a-zA-Z]/.test(p1.value) && /\d/.test(p1.value))) { p1.classList.add('invalid'); err('register-err-password', true); ok = false; }
+      if (!p2.value || p2.value !== p1.value) { p2.classList.add('invalid'); err('register-err-password2', true); ok = false; }
+      if (!agreeBox.checked) { err('register-err-agree', true); ok = false; }
+      if (!ok) return;
+
+      loginDone(u.value.trim());
+    });
+    [
+      ['register-username', 'register-err-username'],
+      ['register-email', 'register-err-email'],
+      ['register-password', 'register-err-password'],
+      ['register-password2', 'register-err-password2']
+    ].forEach(([id, errId]) => {
+      const el = $(id);
+      if (el) el.addEventListener('input', () => { el.classList.remove('invalid'); const err = $(errId); if (err) err.classList.remove('show'); });
+    });
+    if (agreeBox) agreeBox.addEventListener('change', () => {
+      const box = $('register-err-agree');
+      if (box) box.classList.remove('show');
+    });
+  }
+  const guestReg = $('register-guestBtn');
+  if (guestReg) guestReg.addEventListener('click', () => { location.hash = '#app'; });
+
+  /* 内置演示对话 */
+  function loadChat() {
+    try {
+      const raw = localStorage.getItem(CHAT_KEY);
+      if (raw) {
+        const list = JSON.parse(raw);
+        if (Array.isArray(list)) return list;
+      }
+    } catch (e) { /* file:// 下可能被禁用 */ }
+    return memChat;
+  }
+  function saveChat(list) {
+    memChat = list.slice(-50);
+    try { localStorage.setItem(CHAT_KEY, JSON.stringify(memChat)); } catch (e) { /* 忽略 */ }
+  }
+
+  function renderChat() {
+    const log = $('demoChatLog');
+    if (!log) return;
+    const msgs = loadChat();
+    log.innerHTML = '';
+    if (!msgs.length) {
+      const hello = document.createElement('div');
+      hello.className = 'demo-msg bot';
+      hello.textContent = '你好，我是离线演示助手。可以试着描述你的处境，例如：\n“我们现金流紧张，融资遇冷，客户回款慢，怎么办？”';
+      log.appendChild(hello);
+      return;
+    }
+    msgs.forEach(m => {
+      const div = document.createElement('div');
+      div.className = 'demo-msg ' + (m.role === 'user' ? 'user' : 'bot');
+      div.textContent = m.text;
+      log.appendChild(div);
+    });
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function demoReply(text) {
+    if (/现金流|资金|融资|回款|账期|垫资/.test(text)) {
+      return '演示分析（内置示例）\n\n识别到条件：\n· F1-3 现金流极度紧张，账上资金撑不过 3-6 个月\n· F1-2 扩张期急需融资，但投资人不看好或融资遇冷\n· F3-1 甲方付款流程冗长，回款周期超 6 个月\n\n建议方向：先压缩固定支出，把回款周期写进合同，再评估融资节奏。\n\n真实版会结合历史案例给出可追溯的依据。';
+    }
+    if (/客户|市场|渠道|获客|品牌/.test(text)) {
+      return '演示分析（内置示例）\n\n识别到条件：\n· N1-1 新品牌完全没听说过，市场知名度为零\n· N2-1 行业认资质和案例，没积累就没人敢用\n· R1-2 线上流量被巨头高价买断，获客成本居高不下\n\n建议方向：先做标杆案例和信任背书，再决定投放渠道。';
+    }
+    if (/团队|人才|招人|组织|管理/.test(text)) {
+      return '演示分析（内置示例）\n\n识别到条件：\n· P1-1 关键技术岗位或老师傅招不到、留不住\n· P2-2 决策链条长、部门协作混乱、内耗严重\n\n建议方向：先补关键岗位，再梳理决策链路。';
+    }
+    return '这是离线演示回复（内置示例）。\n\n你可以试着描述资金、市场、团队、渠道或政策方面的处境；真实版会调用条件库和大模型做完整分析。';
+  }
+
+  function sendChat() {
+    const input = $('demoInput');
+    if (!input) return;
+    const text = input.value.trim();
+    if (!text) return;
+    const list = loadChat();
+    list.push({ role: 'user', text: text });
+    saveChat(list);
+    input.value = '';
+    renderChat();
+    setTimeout(() => {
+      const next = loadChat();
+      next.push({ role: 'bot', text: demoReply(text) });
+      saveChat(next);
+      renderChat();
+    }, 550);
+  }
+
+  const sendBtn = $('demoSend');
+  if (sendBtn) sendBtn.addEventListener('click', sendChat);
+  const chatInput = $('demoInput');
+  if (chatInput) {
+    chatInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat(); }
     });
   }
 
-  // 注册表单（同样限定作用域）
-  const regView = document.getElementById('view-register');
-  const $r = id => regView.querySelector('#' + id);
-  const regForm = $r('regForm');
-  if (regForm) {
-    const u = $r('username');
-    const em = $r('email');
-    const p1 = $r('password');
-    const p2 = $r('password2');
-    const ag = $r('agree');
-    const showErr = (k, on) => {
-      const box = $r('err-' + k);
-      if (box) box.classList.toggle('show', on);
-    };
-    regForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      let ok = true;
-      if (u.value.trim().length < 2) { u.classList.add('invalid'); showErr('username', true); ok = false; }
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em.value.trim())) { em.classList.add('invalid'); showErr('email', true); ok = false; }
-      if (!(p1.value.length >= 8 && /[a-zA-Z]/.test(p1.value) && /\d/.test(p1.value))) { p1.classList.add('invalid'); showErr('password', true); ok = false; }
-      if (!p2.value || p2.value !== p1.value) { p2.classList.add('invalid'); showErr('password2', true); ok = false; }
-      if (!ag.checked) { showErr('agree', true); ok = false; }
-      if (!ok) return;
-      const btn = $r('submitBtn');
-      btn.disabled = true; btn.textContent = '注册中…';
-      setTimeout(() => { btn.disabled = false; btn.textContent = '注册'; toast('后端接口尚未接入，暂时无法完成注册'); }, 900);
-    });
-    [u, em, p1, p2].forEach((el, i) => {
-      const keys = ['username', 'email', 'password', 'password2'];
-      el.addEventListener('input', () => { el.classList.remove('invalid'); showErr(keys[i], false); });
-    });
-    ag.addEventListener('change', () => showErr('agree', false));
+  function onRoute() {
+    renderHeader();
+    if (location.hash.indexOf('#app') === 0) renderChat();
   }
+
+  window.addEventListener('hashchange', onRoute);
+  renderHeader();
+  if (location.hash.indexOf('#app') === 0) renderChat();
 })();
 </script>
 </body>
