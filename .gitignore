@@ -1,0 +1,22 @@
+# local preview helpers
+frontend/_*
+frontend/shots2/
+
+# python
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# local data
+data/*.db
+data/*.db-*
+data/*.db-journal
+data/calibration.json
+
+# logs
+*.log
+
+# local test tooling
+.tools/
+backend/_*

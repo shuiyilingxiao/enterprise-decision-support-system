@@ -2,6 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%23059669'/><text x='16' y='22' font-size='13' font-weight='bold' text-anchor='middle' fill='white'>ED</text></svg>">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>企业决策支持系统</title>
 <style>
@@ -312,6 +313,40 @@
     border-radius: 6px;
     background: #fff;
   }
+
+  #topbar .topbar-right { display: flex; align-items: center; gap: 10px; }
+  #topbar .user-chip {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    max-width: 220px;
+    color: var(--ink-3);
+  }
+  #topbar .user-chip[hidden] { display: none; }
+  #topbar .dot-avatar {
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    display: grid; place-items: center;
+    background: linear-gradient(140deg, #059669, #34d399);
+    color: #fff; font-size: 10px; font-weight: 800;
+    flex-shrink: 0;
+  }
+  #topbar .u-name {
+    font-size: 12px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  #topbar .u-logout {
+    border: 1px solid var(--line);
+    background: #fff;
+    color: var(--ink-4);
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  #topbar .u-logout:hover { color: var(--ink-2); border-color: #dbe3ec; }
+  #topbar .u-logout:disabled { opacity: .55; cursor: default; }
 
   #chat {
     flex: 1;
@@ -639,7 +674,14 @@
 <div id="main">
   <div id="topbar">
     <span class="title" id="topTitle">新对话</span>
-    <span class="brand">HEIT-DSS</span>
+    <div class="topbar-right">
+      <span class="user-chip" id="userChip" hidden>
+        <span class="dot-avatar" id="userAvatar">U</span>
+        <span class="u-name" id="userName"></span>
+        <button type="button" class="u-logout" id="userLogout">退出</button>
+      </span>
+      <span class="brand">HEIT-DSS</span>
+    </div>
   </div>
 
   <div id="chat">
@@ -693,6 +735,8 @@ const state = {
 let busy = false;
 let renamingId = null;
 let ctxTargetId = null;
+let currentUser = null;        // 登录用户；游客为 null
+let historySyncReady = false;  // 云端历史同步是否已就绪
 
 /* =========================================================
  * DOM
@@ -765,13 +809,130 @@ function ensureConvo() {
   return c;
 }
 
-function save() {
+function save(convo) {
   try {
     localStorage.setItem(STORE_KEY, JSON.stringify({
       convos: state.convos,
       currentId: state.currentId
     }));
   } catch (e) { /* 忽略存储异常 */ }
+
+  if (historySyncReady && currentUser) {
+    const c = convo || currentConvo();
+    if (c) scheduleSync(c);
+  }
+}
+
+/* =========================================================
+ * 云端历史同步（仅登录用户）
+ * =======================================================*/
+const syncTimers = new Map();
+
+function conversationPayload(c) {
+  return {
+    title: c.title || "新对话",
+    mode: c.mode || "match",
+    sub: c.sub || "standard",
+    pinned: !!c.pinned,
+    pinnedAt: c.pinnedAt || 0,
+    createdAt: c.createdAt || Date.now(),
+    updatedAt: c.updatedAt || Date.now(),
+    messages: (c.messages || []).map(m => ({
+      role: m.role === "user" ? "user" : (m.role === "system" ? "system" : "bot"),
+      content: String(m.content || ""),
+      suggestions: Array.isArray(m.suggestions) ? m.suggestions : [],
+      ts: m.ts || Date.now()
+    }))
+  };
+}
+
+function scheduleSync(c) {
+  if (!c || !c.id) return;
+  // 只有开场白、还没有实际内容的会话先不上传，避免云端堆空会话
+  if ((c.messages || []).length <= 1 && (c.title || "新对话") === "新对话") return;
+
+  clearTimeout(syncTimers.get(c.id));
+  syncTimers.set(c.id, setTimeout(async () => {
+    syncTimers.delete(c.id);
+    try {
+      await fetch(`/api/conversations/${encodeURIComponent(c.id)}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify(conversationPayload(c))
+      });
+    } catch (e) { /* 离线时忽略，下次保存会重试 */ }
+  }, 500));
+}
+
+async function removeRemoteConvo(id) {
+  try {
+    await fetch(`/api/conversations/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+      credentials: "same-origin"
+    });
+  } catch (e) { /* 忽略网络异常 */ }
+}
+
+function normalizeConvo(c) {
+  return {
+    id: c.id,
+    title: c.title || "新对话",
+    mode: c.mode || "match",
+    sub: c.sub || "standard",
+    pinned: !!c.pinned,
+    pinnedAt: c.pinnedAt || 0,
+    createdAt: c.createdAt || 0,
+    updatedAt: c.updatedAt || 0,
+    messages: (c.messages || []).map(m => ({
+      role: m.role || "bot",
+      content: m.content || "",
+      suggestions: Array.isArray(m.suggestions) ? m.suggestions : [],
+      ts: m.ts || 0
+    }))
+  };
+}
+
+async function initRemoteHistory() {
+  try {
+    const res = await fetch("/api/conversations", { credentials: "same-origin" });
+    if (!res.ok) return;
+
+    const data = await res.json();
+    const remote = (data.conversations || []).map(normalizeConvo);
+
+    const isBlank = c => (c.messages || []).length <= 1 && (c.title || "新对话") === "新对话";
+
+    if (remote.length) {
+      const byId = new Map(remote.map(c => [c.id, c]));
+      const currentWasBlank = !currentConvo() || isBlank(currentConvo());
+
+      // 本机新产生的会话合并上去（跳过只有一个开场白的空会话）
+      for (const c of state.convos) {
+        if (isBlank(c)) continue;
+        if (!byId.has(c.id)) {
+          byId.set(c.id, c);
+          scheduleSync(c);
+        }
+      }
+      state.convos = [...byId.values()].sort((a, b) => tsOf(b) - tsOf(a));
+
+      if (currentWasBlank || !state.convos.some(c => c.id === state.currentId)) {
+        state.currentId = state.convos[0].id;
+      }
+      const cur = currentConvo();
+      if (cur) {
+        state.mode = cur.mode || "match";
+        state.sub = cur.sub || "standard";
+      }
+      renderAll();
+    } else {
+      // 云端还没有历史：把本机历史补传上去
+      for (const c of state.convos) scheduleSync(c);
+    }
+
+    historySyncReady = true;
+  } catch (e) { /* 后端异常时保持本地模式 */ }
 }
 
 function scrollBottom() {
@@ -927,8 +1088,9 @@ function buildHistItem(c) {
       renamingId = null;
       if (!canceled && val) {
         c.title = val;
+        c.updatedAt = Date.now();
         if (c.id === state.currentId) topTitle.textContent = val;
-        save();
+        save(c);
       }
       renderHistory();
     });
@@ -1071,12 +1233,13 @@ function newChat(silent) {
       content: greeting(state.mode, state.sub),
       ts: Date.now()
     }],
+    createdAt: Date.now(),
     updatedAt: Date.now()
   };
 
   state.convos.unshift(c);
   state.currentId = c.id;
-  save();
+  save(c);
 
   if (!silent) {
     renderAll();
@@ -1106,6 +1269,7 @@ function deleteConvo(id) {
   if (renamingId === id) renamingId = null;
 
   state.convos = state.convos.filter(c => c.id !== id);
+  if (historySyncReady && currentUser) removeRemoteConvo(id);
 
   if (state.currentId === id) {
     state.currentId = null;
@@ -1122,7 +1286,7 @@ function togglePin(id) {
   if (!c) return;
   c.pinned = !c.pinned;
   c.pinnedAt = c.pinned ? Date.now() : 0;
-  save();
+  save(c);
   renderHistory();
 }
 
@@ -1275,7 +1439,14 @@ async function send() {
       })
     });
 
-    if (!res.ok) throw new Error("接口返回 " + res.status);
+    if (!res.ok) {
+      let detail = "";
+      try {
+        const errBody = await res.json();
+        detail = errBody.detail || errBody.msg || "";
+      } catch (e) { /* 非 JSON 错误体 */ }
+      throw new Error(detail || ("接口返回 " + res.status));
+    }
 
     const data = await res.json();
     const reply = data.reply ?? data.content ?? "（无返回内容）";
@@ -1286,7 +1457,9 @@ async function send() {
 
   } catch (err) {
     typing.closest(".msg").remove();
-    appendError("请求失败：" + err.message + "（请确认后端 " + API_URL + " 已启动）");
+    appendError(err instanceof TypeError
+      ? "请求失败：无法连接后端，请确认服务已启动"
+      : "请求失败：" + err.message);
   } finally {
     setBusy(false);
     input.focus();
@@ -1367,6 +1540,40 @@ subSwitch.addEventListener("click", e => {
 
   autoGrow();
   input.focus();
+})();
+
+/* ---------- 登录态 ---------- */
+(async function () {
+  const chip = document.getElementById("userChip");
+  const nameEl = document.getElementById("userName");
+  const avatarEl = document.getElementById("userAvatar");
+  const logoutBtn = document.getElementById("userLogout");
+
+  try {
+    const res = await fetch("/api/auth/me", { credentials: "same-origin" });
+    if (!res.ok) return;
+    const data = await res.json();
+    const name = data && data.user && data.user.username;
+    if (!name) return;
+
+    nameEl.textContent = name;
+    avatarEl.textContent = Array.from(name)[0].toUpperCase();
+    chip.hidden = false;
+
+    // 登录后把本机历史与云端合并
+    currentUser = data.user;
+    initRemoteHistory();
+
+    logoutBtn.addEventListener("click", async () => {
+      logoutBtn.disabled = true;
+      try {
+        await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" });
+      } catch (e) { /* 忽略网络异常 */ }
+      window.location.href = "./index.html";
+    });
+  } catch (e) {
+    /* 游客模式：不显示用户信息 */
+  }
 })();
 </script>
 </body>
