@@ -18,10 +18,8 @@ from pathlib import Path
 from typing import Any, Iterable
 
 try:  # 兼容 `cd backend && uvicorn main:app` 与 `uvicorn backend.main:app`
-    from . import calibrate
     from .condition import CONDITION_NAMES, short_name, sort_ids
 except ImportError:
-    import calibrate
     from condition import CONDITION_NAMES, short_name, sort_ids
 
 DATA_FILE = Path(__file__).resolve().parent.parent / "data" / "slices.jsonl"
@@ -32,18 +30,14 @@ _CACHE: dict[str, Any] = {"path": None, "mtime": None, "slices": []}
 # --------------------------------------------------------------------------
 # 可调阈值（业务口径变了只改这里）
 # --------------------------------------------------------------------------
-USABLE_COVERAGE = 0.80        # 切片所需条件被满足到这个比例 → 可用
-CONDITIONAL_COVERAGE = 0.40   # 低于这个比例 → 视为证据不足
-FAILURE_COVERAGE = 0.60       # 达到这个比例且历史结果为失败 → 判定不可用
+# 注意：本模块不做"可用/不可用"判定。
+# 结果只输出硬约束结论 + 逐项差距，由使用者自行判断，避免把相似度当成功率。
 MIN_MATCHED = 1               # 至少命中多少个条件才进入候选
-MIN_COVERAGE = 0.30           # 覆盖率低于此值视为噪声，不返回
+MIN_COVERAGE = 0.30           # 软匹配覆盖率低于此值视为噪声，不进入候选
 
-VERDICT_LABEL = {
-    "usable": "可用",
-    "conditional": "有条件可用",
-    "unusable": "不可用",
-    "insufficient": "证据不足",
-}
+# 差距展示门槛（需求文档 1.5.5：可比较项 <5 或信息覆盖率 <80% 时不显示百分比）
+MIN_COMPARABLE = 5
+MIN_INFO_COVERAGE = 0.80
 
 OUTCOME_LABEL = {
     "success": "成功",
@@ -160,6 +154,9 @@ def normalize_slice(raw: dict, index: int = 0) -> dict:
         "id": raw.get("id") or f"slice-{index:04d}",
         "condition_group": conditions,
         "core_conditions": [c for c in _as_id_list(raw.get("core_conditions"))],
+        "required_conditions": [
+            c for c in _as_id_list(raw.get("required_conditions") or raw.get("core_conditions"))
+        ],
         "strategies": strategies,
         "resources": _as_resource_list(
             raw.get("resources"),
@@ -287,129 +284,207 @@ def match(
 # --------------------------------------------------------------------------
 # 判定
 # --------------------------------------------------------------------------
-def judge(results: list[dict], query_conditions: Iterable[str]) -> dict:
-    """根据匹配结果给出可用性判定。
+# --------------------------------------------------------------------------
+# 硬约束与检索
+# --------------------------------------------------------------------------
+def required_conditions(item: dict) -> list[str]:
+    """切片自身标为"该案例成立所必需"的条件。
 
-    有校准模型时：用逻辑回归预测成功率，按概率分档（推荐路径）。
-    没有模型时：退回手写阈值规则。
-
-    规则版（可在上方阈值处调整）：
-    - 没有任何候选 → 证据不足
-    - 存在高度相似且历史结果为失败 → 不可用
-    - 覆盖率 ≥ USABLE_COVERAGE 且核心条件齐备 → 可用
-    - 覆盖率 ≥ CONDITIONAL_COVERAGE → 有条件可用
-    - 其余 → 证据不足
+    优先读 required_conditions，兼容 core_conditions；两者都没有就不做硬约束。
     """
-    if not results:
-        return {
-            "verdict": "insufficient",
-            "label": VERDICT_LABEL["insufficient"],
-            "reason": "历史切片里没有条件重合度足够高的样本，无法给出判断。",
-            "best": None,
-            "probability": None,
-            "basis": "no_candidate",
-        }
-
-    calibrated = _judge_by_probability(results)
-    if calibrated is not None:
-        return calibrated
-
-    return _judge_by_rules(results)
+    return sort_ids(item.get("required_conditions") or item.get("core_conditions") or [])
 
 
-def _judge_by_probability(results: list[dict]) -> dict | None:
-    """有校准模型时按成功率分档；没有模型返回 None。"""
-    best = results[0]
-    prob = calibrate.predict(best)
-    if prob is None:
-        return None
+def _scan(query: set[str], must: list[str], items: list[dict]) -> tuple[list[dict], list[dict]]:
+    """在一批候选里执行硬约束 + 软匹配。"""
+    matched: list[dict] = []
+    excluded: list[dict] = []
 
-    if prob >= calibrate.P_USABLE:
-        verdict, reason = "usable", f"类似条件下历史成功率约 {prob:.0%}，超过可用阈值。"
-    elif prob >= calibrate.P_CONDITIONAL:
-        verdict, reason = (
-            "conditional",
-            f"类似条件下历史成功率约 {prob:.0%}，可以推进但需要补齐条件。",
-        )
-    else:
-        verdict, reason = (
-            "unusable",
-            f"类似条件下历史成功率仅 {prob:.0%}，低于可接受水平。",
-        )
+    for item in items:
+        case_conditions = set(item["condition_group"])
+        if not case_conditions:
+            continue
+
+        # 硬约束一：用户点名"必须有"的条件，案例没有记录 → 排除
+        if must:
+            lack = [c for c in must if c not in case_conditions]
+            if lack:
+                excluded.append({
+                    "id": item["id"],
+                    "reason": "must_not_covered",
+                    "missing": lack,
+                    "detail": "案例未记录你要求必须具备的条件",
+                })
+                continue
+
+        # 硬约束二：案例标为"必需"的条件，用户不满足 → 排除
+        need = required_conditions(item)
+        if need:
+            miss = [c for c in need if c not in query]
+            if miss:
+                excluded.append({
+                    "id": item["id"],
+                    "reason": "required_not_met",
+                    "missing": miss,
+                    "detail": "该案例成立所必需的条件你还不具备",
+                })
+                continue
+
+        scored = score_slice(query, item)
+        if scored:
+            matched.append(scored)
+
+    matched.sort(
+        key=lambda r: (r["coverage"], len(r["shared"]), r["jaccard"]),
+        reverse=True,
+    )
+    return matched, excluded
+
+
+def search(
+    conditions: Iterable[str],
+    slices: list[dict] | None = None,
+    must_conditions: Iterable[str] | None = None,
+    industry: str | None = None,
+    top_k: int = 3,
+) -> dict:
+    """两段式检索：先按行业限定范围 + 硬约束一票否决，再软条件排序。
+
+    同行业没有候选时自动放宽到全部行业，并用 industry_fallback 标记。
+    返回 {"matched", "excluded", "query", "industry", "industry_pool", "industry_fallback"}。
+    不做"可用/不可用"判定——结论由使用者自己下。
+    """
+    query = {str(c).strip().upper() for c in conditions if c}
+    must = sort_ids(must_conditions or [])
+    items = slices if slices is not None else load_slices()
+
+    pool = items
+    industry_pool = len(items)
+    fallback = False
+
+    if industry:
+        same = [s for s in items if s.get("industry") == industry]
+        if same:
+            pool, industry_pool = same, len(same)
+        else:
+            industry = None  # 库里没有这个行业，直接放宽
+
+    matched, excluded = _scan(query, must, pool)
+
+    # 同行业里没匹配上 → 放宽到全部行业，避免"什么都没找到"
+    if industry and not matched:
+        fallback = True
+        matched, excluded = _scan(query, must, items)
+        industry_pool = len(items)
 
     return {
-        "verdict": verdict,
-        "label": VERDICT_LABEL[verdict],
-        "reason": reason,
-        "best": best,
-        "probability": prob,
-        "basis": "calibrated",
+        "query": sort_ids(query),
+        "matched": matched[: max(1, top_k)],
+        "excluded": excluded,
+        "industry": industry,
+        "industry_pool": industry_pool,
+        "industry_fallback": fallback,
     }
 
 
-def _judge_by_rules(results: list[dict]) -> dict:
-    best = results[0]
+def industries(slices: list[dict] | None = None) -> list[str]:
+    """案例库里出现过的行业（去重、按条数降序）。"""
+    items = slices if slices is not None else load_slices()
+    counter: dict[str, int] = {}
+    for s in items:
+        name = s.get("industry")
+        if name:
+            counter[name] = counter.get(name, 0) + 1
+    return [name for name, _ in sorted(counter.items(), key=lambda kv: -kv[1])]
 
-    failures = [
-        r for r in results
-        if r["outcome"] in {"fail", "failure"} and r["coverage"] >= FAILURE_COVERAGE
-    ]
-    if failures:
-        f = failures[0]
-        return {
-            "verdict": "unusable",
-            "label": VERDICT_LABEL["unusable"],
-            "reason": (
-                f"历史上有高度相似的情境（覆盖率 {f['coverage']:.0%}）最终失败，"
-                "关键条件与失败情形的重合度过高。"
-            ),
-            "best": f,
-            "probability": None,
-            "basis": "rules",
-        }
 
-    if best["coverage"] >= USABLE_COVERAGE and best["core_ok"]:
-        return {
-            "verdict": "usable",
-            "label": VERDICT_LABEL["usable"],
-            "reason": f"已覆盖该策略成立所需的 {best['coverage']:.0%} 条件，核心条件齐备。",
-            "best": best,
-            "probability": None,
-            "basis": "rules",
-        }
+def match(
+    conditions: Iterable[str],
+    slices: list[dict] | None = None,
+    top_k: int = 3,
+) -> list[dict]:
+    """只返回软匹配结果（不含硬约束过滤）。保留给老的调用方和测试。"""
+    query = {str(c).strip().upper() for c in conditions if c}
+    if not query:
+        return []
 
-    if best["coverage"] >= CONDITIONAL_COVERAGE:
-        missing = "、".join(
-            f"`{c}` {n}" for c, n in zip(best["missing"], best["missing_names"])
-        )
-        return {
-            "verdict": "conditional",
-            "label": VERDICT_LABEL["conditional"],
-            "reason": (
-                f"已覆盖 {best['coverage']:.0%} 的条件，但还缺：{missing or '部分条件'}。"
-                "补齐后可重新评估。"
-            ),
-            "best": best,
-            "probability": None,
-            "basis": "rules",
-        }
+    items = slices if slices is not None else load_slices()
+    results = []
+    for item in items:
+        scored = score_slice(query, item)
+        if scored:
+            results.append(scored)
 
-    return {
-        "verdict": "insufficient",
-        "label": VERDICT_LABEL["insufficient"],
-        "reason": (
-            f"最高的相似度只有 {best['coverage']:.0%}，低于可信判断所需的 "
-            f"{CONDITIONAL_COVERAGE:.0%}。"
-        ),
-        "best": best,
-        "probability": None,
-        "basis": "rules",
-    }
+    results.sort(
+        key=lambda r: (r["core_ok"], r["coverage"], len(r["shared"]), r["jaccard"]),
+        reverse=True,
+    )
+    return results[: max(1, top_k)]
 
 
 # --------------------------------------------------------------------------
 # 辅助
 # --------------------------------------------------------------------------
+def gap_details(result: dict, provided_resources: Iterable[str] | None = None) -> dict:
+    """逐项差距明细（对应需求文档的 GapDetail）。
+
+    条件项：已满足 = 0，未满足 = 1。
+    资源项：已具备 = 0，缺少 = 1（定性资源，不做"半满足"）。
+    差距率 = 该项差距之和 / 该项目数；只有可比较项 ≥5 且信息覆盖率 ≥80% 才建议展示。
+    """
+    provided = list(provided_resources or [])
+
+    conditions: list[dict] = []
+    for cid in sort_ids(result.get("shared") or []):
+        conditions.append({
+            "kind": "condition", "id": cid, "name": short_name(cid),
+            "status": "satisfied", "gap": 0.0,
+        })
+    for cid in sort_ids(result.get("missing") or []):
+        conditions.append({
+            "kind": "condition", "id": cid, "name": short_name(cid),
+            "status": "missing", "gap": 1.0,
+        })
+
+    missing_resources = set(resource_gap(result, provided))
+    resources: list[dict] = []
+    for name in result.get("resources") or []:
+        if not provided:
+            # 用户压根没提供资源清单 → 状态未知，不能算"缺少"
+            resources.append({
+                "kind": "resource", "id": None, "name": name,
+                "status": "unknown", "gap": None,
+            })
+            continue
+        lack = name in missing_resources
+        resources.append({
+            "kind": "resource", "id": None, "name": name,
+            "status": "missing" if lack else "satisfied",
+            "gap": 1.0 if lack else 0.0,
+        })
+
+    def _rate(items: list[dict]) -> float | None:
+        known = [i for i in items if i["gap"] is not None]
+        if not known:
+            return None
+        return round(sum(i["gap"] for i in known) / len(known), 4)
+
+    comparable = len([i for i in conditions + resources if i["gap"] is not None])
+    # 未知项计入分母，已知项才有状态
+    total_items = len(conditions) + len(resources)
+    info_coverage = round(comparable / total_items, 4) if total_items else 0.0
+
+    return {
+        "conditions": conditions,
+        "resources": resources,
+        "condition_gap_rate": _rate(conditions),
+        "resource_gap_rate": _rate(resources),
+        "comparable": comparable,
+        "info_coverage": info_coverage,
+        "show_rates": comparable >= MIN_COMPARABLE and info_coverage >= MIN_INFO_COVERAGE,
+    }
+
+
 def _norm_resource(text: str) -> str:
     """资源名归一：去掉空格标点、统一小写，便于宽松比对。"""
     return re.sub(r"[\s　,，、;；:：()（）\[\]【】/]", "", str(text)).lower()

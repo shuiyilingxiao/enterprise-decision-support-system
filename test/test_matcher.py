@@ -89,33 +89,71 @@ def test_match():
 
 
 # --------------------------------------------------------------------------
-# 4. 判定
+# 4. 硬约束 + 差距明细（不再做"可用/不可用"判定）
 # --------------------------------------------------------------------------
-def test_judge():
+def test_hard_constraints():
     slices = matcher.load_slices()
     need = slices[0]["condition_group"]
 
-    full = matcher.judge(matcher.match(need), need)
-    check("判定：条件齐备 → 可用", full["verdict"] == "usable", full["verdict"])
-    check("判定：可用时给出理由", bool(full["reason"]))
+    # 没有硬约束时，与软匹配结果一致
+    res = matcher.search(need)
+    check("检索：无硬约束时全通过", res["excluded"] == [], str(res["excluded"]))
+    check("检索：返回 matched 列表", isinstance(res["matched"], list) and res["matched"])
 
-    half = need[:2]
-    partial = matcher.judge(matcher.match(half), half)
-    check("判定：只覆盖一半 → 有条件可用", partial["verdict"] == "conditional",
-          partial["verdict"])
+    # 硬约束一：用户点名必须具备的条件，案例没有 → 排除
+    res2 = matcher.search(need, must_conditions=["F1-1"])
+    check("硬约束：案例不含用户必选项 → 被排除",
+          any(e["reason"] == "must_not_covered" for e in res2["excluded"]),
+          str(res2["excluded"][:2]))
+    check("硬约束：通过筛选的案例都含该必选项",
+          all("F1-1" in set(r["shared"]) | set(r["missing"]) for r in res2["matched"]),
+          str(len(res2["matched"])))
+    check("硬约束：被排除的案例都给出了缺失项",
+          all(e["missing"] for e in res2["excluded"]),
+          str(len(res2["excluded"])))
 
-    empty = matcher.judge([], [])
-    check("判定：无候选 → 证据不足", empty["verdict"] == "insufficient", empty["verdict"])
+    # 硬约束二：案例标为必需的条件，用户不具备 → 排除
+    hard = matcher.normalize_slice({
+        "id": "slice-hard",
+        "condition_group": ["P3-1", "E2-1", "R1-1"],
+        "required_conditions": ["R1-1"],
+        "cases": [{"label": "硬约束案例", "outcome": "success"}],
+    }, index=50)
+    res3 = matcher.search(["P3-1", "E2-1"], slices=[hard])
+    check("硬约束：案例必备条件不满足 → 被排除",
+          any(e["reason"] == "required_not_met" for e in res3["excluded"]),
+          str(res3["excluded"]))
 
-    # 构造一条失败切片，验证"不可用"分支
-    fail_slice = matcher.normalize_slice({
-        "id": "slice-fail",
-        "condition_group": ["R2-1", "F2-1"],
-        "cases": [{"label": "失败案例", "outcome": "fail"}],
-    }, index=99)
-    fail_results = matcher.match(["R2-1", "F2-1"], slices=[fail_slice])
-    verdict = matcher.judge(fail_results, ["R2-1", "F2-1"])
-    check("判定：高度相似且历史失败 → 不可用", verdict["verdict"] == "unusable", verdict["verdict"])
+    res4 = matcher.search(["P3-1", "E2-1", "R1-1"], slices=[hard])
+    check("硬约束：条件齐备后进入候选", len(res4["matched"]) == 1, str(res4["excluded"]))
+
+
+def test_gap_details():
+    slices = matcher.load_slices()
+    need = slices[0]["condition_group"]
+    results = matcher.match(need, slices=slices)
+    gap = matcher.gap_details(results[0])
+
+    check("差距：条件项数量 = 满足 + 缺少",
+          len(gap["conditions"]) == len(results[0]["shared"]) + len(results[0]["missing"]),
+          str(len(gap["conditions"])))
+    check("差距：已满足项差距为 0",
+          all(x["gap"] == 0 for x in gap["conditions"] if x["status"] == "satisfied"))
+    check("差距：缺少项差距为 1",
+          all(x["gap"] == 1 for x in gap["conditions"] if x["status"] == "missing"))
+    check("差距：条件差距率在 0~1 之间",
+          gap["condition_gap_rate"] is None or 0 <= gap["condition_gap_rate"] <= 1,
+          str(gap["condition_gap_rate"]))
+    check("差距：可比较项计数正确",
+          gap["comparable"] == len(gap["conditions"]) + len(gap["resources"]),
+          str(gap["comparable"]))
+
+    # 展示门槛：项数不足时不给百分比
+    small = matcher.gap_details({"shared": ["P3-1"], "missing": [], "resources": []})
+    check("差距：项数不足时不显示百分比", small["show_rates"] is False, str(small))
+
+    # 模块里不应再有"判定"入口
+    check("判定：judge 已移除", not hasattr(matcher, "judge"))
 
 
 # --------------------------------------------------------------------------
@@ -201,6 +239,20 @@ def test_extract_normalize():
         neg = llm.extract_conditions("其实我们没有渠道问题")
         check("抽取：negated 解析正确", neg["negated"] == ["R1-1"], str(neg["negated"]))
         check("抽取：negated 里剔除 hits 中已有的", "F1-1" not in neg["negated"], str(neg["negated"]))
+
+        # 资源抽取
+        llm._structured = lambda *a, **k: {
+            "hits": ["F1-1"],
+            "resources": ["200 万预算", {"name": "3 人团队"}, "200 万预算", ""],
+        }
+        res = llm.extract_conditions("我们有 200 万预算，3 个人")
+        check("抽取：资源去重并解析对象", res["resources"] == ["200 万预算", "3 人团队"],
+              str(res["resources"]))
+
+        # 行业抽取：不在候选清单里的行业要丢弃
+        llm._structured = lambda *a, **k: {"hits": ["F1-1"], "industry": "航天航空"}
+        ind = llm.extract_conditions("我们是航天航空的", industry_options=["光伏制造", "咖啡连锁"])
+        check("抽取：编造的行业被丢弃", ind["industry"] is None, str(ind["industry"]))
     finally:
         llm._structured = original
 
@@ -272,7 +324,8 @@ if __name__ == "__main__":
     test_normalize()
     test_load()
     test_match()
-    test_judge()
+    test_hard_constraints()
+    test_gap_details()
     test_helpers()
     test_resources()
     test_sort_ids()
@@ -283,3 +336,4 @@ if __name__ == "__main__":
     for f in FAILED:
         print("  FAIL:", f)
     sys.exit(0 if not FAILED else 1)
+

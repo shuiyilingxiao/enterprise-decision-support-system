@@ -10,6 +10,7 @@
 4. required_resources 用简短名词（如"资金""并购团队""冷链物流"），不要写句子。
 5. task_type 用英文短语概括决策类型，如 market_entry / pricing / supply_chain / capability_building。
 6. 不要评价战略好不好，只做翻译。
+7. **assumptions 里不要写条件 ID**（如 N3-1、F2-1），用中文把条件说清楚即可——这些文字会直接展示给用户看。
 
 用户战略：
 {{STRATEGY}}
@@ -25,3 +26,4 @@
   "required_conditions": ["P3-1", "E2-1"],
   "required_resources": ["资金", "并购团队"]
 }
+

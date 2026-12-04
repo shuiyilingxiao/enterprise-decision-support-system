@@ -89,11 +89,18 @@ class ChatReq(BaseModel):
     conversation_id: str | None = None
     history: list | None = None
     reset: bool = False          # 为真时忽略历史，重新开始
+    must_conditions: list[str] = Field(default_factory=list)  # 用户点名"必须具备"的条件（硬约束）
+    resources: list[str] = Field(default_factory=list)
+    extra_conditions: list[str] = Field(default_factory=list)  # 用户手动补充的条件描述（自由文本）
+    industry: str | None = None                               # 手动指定行业；为空则自动判断
 
 
 class MatchReq(BaseModel):
     conditions: list[str] = Field(default_factory=list)
     text: str | None = None
+    must_conditions: list[str] = Field(default_factory=list)
+    resources: list[str] = Field(default_factory=list)
+    industry: str | None = None
     top_k: int = 3
 
 
@@ -116,29 +123,46 @@ _states: dict[str, dict] = {}
 _states_lock = threading.Lock()
 
 
-def prior_conditions(conversation_id: str) -> list[str]:
-    """取该会话此前已确认的条件；过期或不存在返回空列表。"""
+def _state(conversation_id: str) -> dict:
+    """取会话状态（条件 + 资源），过期返回空。"""
+    empty = {"ids": [], "resources": []}
     if not conversation_id:
-        return []
+        return empty
     now = time.time()
     with _states_lock:
         entry = _states.get(conversation_id)
         if not entry:
-            return []
+            return empty
         if now - entry["ts"] > STATE_TTL:
             _states.pop(conversation_id, None)
-            return []
-        return list(entry["ids"])
+            return empty
+        return {"ids": list(entry["ids"]), "resources": list(entry.get("resources") or [])}
 
 
-def remember_conditions(conversation_id: str, ids: list[str]) -> None:
+def prior_conditions(conversation_id: str) -> list[str]:
+    """取该会话此前已确认的条件；过期或不存在返回空列表。"""
+    return _state(conversation_id)["ids"]
+
+
+def prior_resources(conversation_id: str) -> list[str]:
+    """取该会话此前提供的资源。"""
+    return _state(conversation_id)["resources"]
+
+
+def remember_conditions(
+    conversation_id: str, ids: list[str], resources: list[str] | None = None
+) -> None:
     if not conversation_id:
         return
     with _states_lock:
         if len(_states) >= MAX_STATES:
             oldest = min(_states, key=lambda k: _states[k]["ts"])
             _states.pop(oldest, None)
-        _states[conversation_id] = {"ids": list(ids), "ts": time.time()}
+        _states[conversation_id] = {
+            "ids": list(ids),
+            "resources": list(resources or []),
+            "ts": time.time(),
+        }
 
 
 def clear_conditions(conversation_id: str) -> None:
@@ -149,23 +173,53 @@ def clear_conditions(conversation_id: str) -> None:
 # --------------------------------------------------------------------------
 # 条件获取：优先模型，失败/未配置时退回本地关键词
 # --------------------------------------------------------------------------
-def resolve_conditions(
-    text: str,
-) -> tuple[list[str], str, dict[str, str], list[str]]:
-    """返回 (本句条件, 来源, 原话依据, 被否定的条件)。
+INDUSTRY_SUFFIXES = ("制造", "服务", "平台", "连锁", "分销", "科技", "用品", "产业")
 
-    evidence 是可选旁证；negated 是模型认为用户推翻了的旧条件。
+
+def guess_industry(text: str, options: list[str]) -> str | None:
+    """关键词兜底：在文本里找行业名（或去掉后缀的短名）。"""
+    for name in options:
+        if name in text:
+            return name
+    for name in options:
+        core = name
+        for suffix in INDUSTRY_SUFFIXES:
+            core = core.replace(suffix, "")
+        if len(core) >= 2 and core in text:
+            return name
+    return None
+
+
+def resolve_conditions(text: str) -> dict:
+    """解析一句话：条件、来源、原话依据、否定项、行业。
+
     累积逻辑在 do_match 里做，这里只管"这一句说了什么"。
     """
+    options = matcher.industries()
+
     if llm.available():
-        data = llm.extract_conditions(text)
+        data = llm.extract_conditions(text, industry_options=options)
         if data and (data["hits"] or data.get("negated")):
             valid = [h for h in data["hits"] if h in CONDITION_NAMES]
             negated = [h for h in data.get("negated", []) if h in CONDITION_NAMES]
             if valid or negated:
-                return sort_ids(valid), "model", data.get("evidence") or {}, sort_ids(negated)
+                return {
+                    "conditions": sort_ids(valid),
+                    "source": "model",
+                    "evidence": data.get("evidence") or {},
+                    "negated": sort_ids(negated),
+                    "industry": data.get("industry"),
+                    "resources": data.get("resources") or [],
+                }
 
-    return sort_ids(match_conditions(text)), "keyword", {}, []
+    return {
+        "conditions": sort_ids(match_conditions(text)),
+        "source": "keyword",
+        "evidence": {},
+        "negated": [],
+        "industry": guess_industry(text, options),
+        "resources": [],
+    }
 
 
 def clean_ids(ids: list[str]) -> list[str]:
@@ -177,7 +231,12 @@ def clean_ids(ids: list[str]) -> list[str]:
 # 渲染
 # --------------------------------------------------------------------------
 def render_condition_list(ids: list[str], evidence: dict[str, str] | None = None) -> str:
-    """渲染条件清单；有原话依据时一并显示，方便用户纠正。"""
+    """渲染条件清单。
+
+    只显示中文描述，不显示 `F2-3` 这类内部编号——编号留在接口返回的
+    evidence 里供追溯，界面上面向用户的内容一律用中文。
+    有原话依据时一并显示，方便用户纠正。
+    """
     if not ids:
         return "（无）"
     quotes = evidence or {}
@@ -185,7 +244,7 @@ def render_condition_list(ids: list[str], evidence: dict[str, str] | None = None
     for cid in ids:
         if cid not in CONDITION_NAMES:
             continue
-        line = f"- `{cid}` {CONDITION_NAMES[cid]}"
+        line = f"- {CONDITION_NAMES[cid]}"
         quote = quotes.get(cid)
         if quote:
             line += f"　〔原话：{quote}〕"
@@ -193,82 +252,226 @@ def render_condition_list(ids: list[str], evidence: dict[str, str] | None = None
     return "\n".join(lines) or "（无）"
 
 
-def render_matches(results: list[dict], limit: int = 3) -> str:
-    if not results:
-        return "没有找到条件重合度足够的历史切片。"
-    blocks = []
-    for i, r in enumerate(results[:limit], 1):
-        cases = "、".join(
-            f"{c.get('label') or '未命名'}"
-            f"{'（' + str(c['year']) + '）' if c.get('year') else ''}"
-            f"·{matcher.outcome_label(c.get('outcome'))}"
-            for c in r["cases"]
-        ) or "无案例标注"
-        strategies = "\n".join(f"  - {s['text']}" for s in r["strategies"]) or "  - 无策略标注"
-        missing = "、".join(
-            f"`{cid}` {name}" for cid, name in zip(r["missing"], r["missing_names"])
-        ) or "无"
-        block = (
-            f"### {i}. 覆盖率 {r['coverage']:.0%}｜案例：{cases}\n"
-            f"{strategies}\n"
-            f"- 你已覆盖：{'、'.join('`' + c + '`' for c in r['shared']) or '无'}\n"
-            f"- 你还缺：{missing}"
-        )
-        if r.get("resources"):
-            block += f"\n- 该策略所需资源：{'、'.join(r['resources'])}"
-        blocks.append(block)
-    return "\n\n".join(blocks)
+def _resource_mark(status: str) -> str:
+    """资源状态的标记：直接说你有 / 没有 / 未知。"""
+    if status == "satisfied":
+        return "✓ 你有"
+    if status == "missing":
+        return "✗ 你没有"
+    return "？ 未知"
 
 
-def build_tail(results: list[dict]) -> str:
-    """统一的收尾：缺口提醒 + 下一步建议。"""
-    if not results:
-        return (
-            "\n\n---\n"
-            "**下一步**：补充更多条件（资金、客户、渠道、团队、政策），"
-            "或者换一种说法描述你的处境，我再匹配一次。"
+def _case_label(r: dict) -> str:
+    if not r["cases"]:
+        return "未命名案例"
+    label = "、".join(
+        f"{c.get('label') or '未命名'}"
+        f"{'（' + str(c['year']) + '）' if c.get('year') else ''}"
+        for c in r["cases"]
+    )
+    industry = r.get("industry")
+    return f"{label} · {industry}" if industry else label
+
+
+def render_case(
+    index: int, r: dict, resources: list[str] | None = None, focus: str = "gap"
+) -> str:
+    """一条案例。
+
+    focus="case"（UC-02 检索案例）：突出当年做法和所需资源；
+    focus="gap"（UC-01 差距分析）：突出逐项条件/资源差距与差距率。
+    """
+    gap = matcher.gap_details(r, resources)
+    lines = [f"### {index}. {_case_label(r)}"]
+
+    cond = gap["conditions"]
+    met = [x for x in cond if x["status"] == "satisfied"]
+    miss = [x for x in cond if x["status"] == "missing"]
+    res = gap["resources"]
+
+    if focus == "case":
+        if r["strategies"]:
+            lines.append("**当年做法**")
+            for s in r["strategies"]:
+                lines.append(f"- {s['text']}")
+
+        if res:
+            lines.append(f"**它需要 {len(res)} 项资源**")
+            if all(x["status"] == "unknown" for x in res):
+                lines.append("- " + "、".join(x["name"] for x in res))
+            else:
+                for x in res:
+                    lines.append(f"- {_resource_mark(x['status'])}　{x['name']}")
+
+        lines.append(f"**它成立需要 {len(cond)} 个条件，你说了 {len(met)} 个**")
+        for x in met:
+            lines.append(f"- ✓ 你说了：{CONDITION_NAMES.get(x['id'], x['name'])}")
+        for x in miss:
+            lines.append(f"- ✗ 你没说：{CONDITION_NAMES.get(x['id'], x['name'])}")
+    else:
+        lines.append(f"**条件差距**（已满足 {len(met)}/{len(cond)} 项）")
+        for x in met:
+            lines.append(f"- 已满足　{CONDITION_NAMES.get(x['id'], x['name'])}")
+        for x in miss:
+            lines.append(f"- 缺少　　{CONDITION_NAMES.get(x['id'], x['name'])}")
+
+        if res:
+            rmet = [x for x in res if x["status"] == "satisfied"]
+            rmiss = [x for x in res if x["status"] == "missing"]
+            runk = [x for x in res if x["status"] == "unknown"]
+            known = len(rmet) + len(rmiss)
+            lines.append(f"**资源差距**（已知 {known}/{len(res)} 项）")
+            for x in rmet:
+                lines.append(f"- 已具备　{x['name']}")
+            for x in rmiss:
+                lines.append(f"- 缺少　　{x['name']}")
+            if runk:
+                lines.append(f"- 未知　　{len(runk)} 项（你没有提供资源清单，无法判断）")
+
+        if gap["show_rates"]:
+            bits = []
+            if gap["condition_gap_rate"] is not None:
+                bits.append(f"条件差距率 {gap['condition_gap_rate']:.0%}")
+            if gap["resource_gap_rate"] is not None:
+                bits.append(f"资源差距率 {gap['resource_gap_rate']:.0%}")
+            if bits:
+                lines.append("**差距率**")
+                lines.append(f"- {'，'.join(bits)}（可比较项 {gap['comparable']} 项）")
+
+        if r["strategies"]:
+            lines.append("**案例做法**")
+            for s in r["strategies"]:
+                lines.append(f"- {s['text']}")
+
+    return "\n".join(lines)
+
+
+def render_excluded(excluded: list[dict]) -> str:
+    if not excluded:
+        return ""
+    lines = ["", f"## 被硬约束排除（{len(excluded)} 条）"]
+    for e in excluded[:5]:
+        names = "、".join(short_name(c) for c in e["missing"])
+        lines.append(f"- {e['id']}：{e['detail']}（{names}）")
+    if len(excluded) > 5:
+        lines.append(f"- 其余 {len(excluded) - 5} 条略")
+    return "\n".join(lines)
+
+
+def build_report(
+    title: str,
+    conditions: list[str],
+    evidence: dict[str, str] | None,
+    matched: list[dict],
+    excluded: list[dict],
+    resources: list[str] | None = None,
+    extra: list[str] | None = None,
+    industry: str | None = None,
+    industry_pool: int | None = None,
+    industry_fallback: bool = False,
+    focus: str = "gap",
+) -> str:
+    """组装报告：输入 → 硬约束结果 → 逐案例差距。不下结论。"""
+    parts = [title, ""]
+
+    if industry and not industry_fallback:
+        parts.append(f"**行业范围**：{industry}（该行业案例 {industry_pool} 条）")
+    elif industry and industry_fallback:
+        parts.append(
+            f"**行业范围**：{industry}（同行业没有匹配，已放宽到全部 {industry_pool} 条案例）"
         )
-    return "\n\n---\n**下一步**：补充上面缺失的条件后我会重新匹配；也可以说\"换个战略\"重新评估。"
+    else:
+        parts.append(f"**行业范围**：未限定（全部 {industry_pool} 条案例）")
+
+    parts.append("## 本次输入的条件")
+    parts.append(render_condition_list(conditions, evidence=evidence))
+    if resources:
+        parts.append("## 本次提供的资源")
+        parts.append("\n".join(f"- {r}" for r in resources))
+
+    if extra:
+        parts.extend(extra)
+
+    parts.append("")
+    parts.append(f"## 候选案例（{len(matched)} 条，已通过硬约束）")
+    if matched:
+        parts.extend(render_case(i, r, resources, focus) for i, r in enumerate(matched, 1))
+    else:
+        parts.append("没有既满足硬约束、条件重合度又足够的历史案例。")
+
+    tail = render_excluded(excluded)
+    if tail:
+        parts.append(tail)
+    return "\n\n".join(p for p in parts if p)
+
+
+def build_tail(matched: list[dict]) -> str:
+    """统一收尾：下一步提示 + 边界声明（不预测成败）。"""
+    if not matched:
+        body = "**下一步**：补充更多条件，或换一种说法描述你的情况，我再比对一次。"
+    else:
+        body = "**下一步**：补充上面对比里缺少的条件，可以再比对一次。"
+    return (
+        "\n\n---\n" + body +
+        "\n\n> 以上只列出你与历史案例之间的字段差异，不代表项目能否成功，也不构成决策建议。"
+    )
 
 
 # --------------------------------------------------------------------------
 # 条件匹配（工作流 B）
 # --------------------------------------------------------------------------
 def do_match(
-    message: str, top_k: int = 3, conversation_id: str = "", reset: bool = False
+    message: str,
+    top_k: int = 3,
+    conversation_id: str = "",
+    reset: bool = False,
+    must: list[str] | None = None,
+    resources: list[str] | None = None,
+    industry: str | None = None,
 ) -> dict:
     if reset:
         clear_conditions(conversation_id)
 
-    prior = prior_conditions(conversation_id)
-    current, source, evidence, negated = resolve_conditions(message)
+    state = _state(conversation_id)
+    prior, prior_res = state["ids"], state["resources"]
+    parsed = resolve_conditions(message)
+    current, source = parsed["conditions"], parsed["source"]
+    evidence, negated = parsed["evidence"], parsed["negated"]
 
     # 累加是集合运算，不依赖模型的记忆：旧条件 ∪ 本句条件 − 被否定的
     conditions = [c for c in sort_ids(set(prior) | set(current)) if c not in set(negated)]
     new_ids = [c for c in conditions if c not in prior]
-    remember_conditions(conversation_id, conditions)
 
-    results = matcher.match(conditions, top_k=top_k)
+    # 资源同理：历史 ∪ 本句 ∪ 请求显式传入
+    merged_res: list[str] = []
+    for item in list(prior_res) + list(parsed.get("resources") or []) + list(resources or []):
+        text = str(item).strip()
+        if text and text not in merged_res:
+            merged_res.append(text)
 
-    header = f"**条件匹配 · 累计 {len(conditions)} 个条件**"
+    remember_conditions(conversation_id, conditions, merged_res)
+
+    result = matcher.search(
+        conditions,
+        must_conditions=must,
+        industry=industry or parsed["industry"],
+        top_k=top_k,
+    )
+    matched, excluded = result["matched"], result["excluded"]
+
+    title = "# 历史案例检索"
     if source == "keyword":
-        header += "（未配置大模型，使用本地关键词抽取）"
+        title += "（未配置大模型，用本地关键词抽取）"
 
-    condition_block = render_condition_list(conditions, evidence=evidence)
-    body = (
-        f"{header}\n\n{condition_block}\n\n"
-        f"**匹配到 {len(results)} 条历史切片**\n\n{render_matches(results)}"
+    body = build_report(
+        title, conditions, evidence, matched, excluded, merged_res,
+        industry=result.get("industry"),
+        industry_pool=result.get("industry_pool"),
+        industry_fallback=result.get("industry_fallback", False),
+        focus="case",
     )
 
-    explained = llm.explain(
-        mode="match",
-        user_input=message,
-        verdict=None,
-        matches=results,
-        extra="这是条件匹配模式：只需说明历史切片与缺口，不需要判定战略可用性。",
-    )
-
-    # 多轮状态行独立于正文：模型解释会覆盖 body，但这行必须始终可见
+    # 多轮状态行独立于正文，必须始终可见
     status = ""
     if prior:
         bits = [f"累计 {len(conditions)} 个条件"]
@@ -278,19 +481,24 @@ def do_match(
             bits.append("本轮没有识别到新条件")
         status = "> " + "　|　".join(bits) + "\n\n"
 
-    reply = status + (explained or body) + build_tail(results)
+    reply = status + body + build_tail(matched)
 
     return {
         "reply": reply,
         "hits": conditions,
-        "suggestions": ["补充缺失的条件", "换个说法再试", "这些切片当年怎么落地的"],
+        "suggestions": ["补充缺少的条件", "换个说法再试", "看看被排除的案例"],
         "demo": source == "keyword",
         "evidence": {
             "conditions": conditions,
             "new_conditions": new_ids,
+            "resources": merged_res,
             "source": source,
             "condition_evidence": evidence,
-            "matches": results,
+            "industry": result.get("industry"),
+            "industry_pool": result.get("industry_pool"),
+            "industry_fallback": result.get("industry_fallback", False),
+            "matched": matched,
+            "excluded": excluded,
         },
     }
 
@@ -303,8 +511,17 @@ def do_evaluate(
     conditions: list[str] | None = None,
     resources: list[str] | None = None,
     top_k: int = 3,
+    extra_conditions: list[str] | None = None,
 ) -> dict:
     user_conditions = clean_ids(conditions or [])
+
+    # 用户手填的条件是自由文本（"有产线"、"有专利"），先转成条件 ID
+    for text in extra_conditions or []:
+        for cid in match_conditions(str(text)):
+            if cid not in user_conditions:
+                user_conditions.append(cid)
+    user_conditions = sort_ids(user_conditions)
+
     structured = llm.structure_strategy(strategy, user_conditions, resources)
     source = "model"
 
@@ -331,54 +548,42 @@ def do_evaluate(
             query += [c for c in structured["required_conditions"] if c not in query]
     else:
         query = list(structured["required_conditions"])
-    results = matcher.match(query, top_k=top_k)
-    verdict = matcher.judge(results, query)
+    industry = guess_industry(strategy, matcher.industries())
+    result = matcher.search(query, industry=industry, top_k=top_k)
+    matched, excluded = result["matched"], result["excluded"]
 
-    header = f"**战略评估：{verdict['label']}**"
+    title = "# 方案差距分析"
     if source == "keyword":
-        header += "（未配置大模型，用本地关键词推断条件）"
+        title += "（未配置大模型，用本地关键词推断条件）"
 
-    best = verdict["best"]
-    parts = [header, "", verdict["reason"]]
-
+    extra: list[str] = []
     if structured["assumptions"]:
-        parts.append("\n**推断依据**")
-        parts.extend(f"- {a}" for a in structured["assumptions"])
+        extra.append("## 从你的方案里推断出的假设")
+        extra.extend(f"- {a}" for a in structured["assumptions"])
 
-    if structured["required_conditions"]:
-        parts.append("\n**这次用到的条件**")
-        parts.append(render_condition_list(structured["required_conditions"]))
-
-    if results:
-        parts.append(f"\n**参照的历史切片（{len(results)} 条）**")
-        parts.append(render_matches(results))
-
-    if best:
-        res_gap = matcher.resource_gap(best, resources or [])
-        if res_gap:
-            parts.append(f"\n**还缺的资源**：{'、'.join(res_gap)}")
-
-    body = "\n".join(parts)
-
-    explained = llm.explain(
-        mode="evaluate",
-        user_input=strategy,
-        verdict=verdict,
-        matches=results,
-        extra="这是战略评估模式：要回答'这个战略能不能用'，并明确指出缺哪些条件。",
+    body = build_report(
+        title, query, {}, matched, excluded, resources, extra,
+        industry=result.get("industry"),
+        industry_pool=result.get("industry_pool"),
+        industry_fallback=result.get("industry_fallback", False),
+        focus="gap",
     )
-    reply = (explained or body) + build_tail(results)
+    reply = body + build_tail(matched)
 
     return {
         "reply": reply,
-        "hits": structured["required_conditions"],
-        "suggestions": ["补充缺失条件后重评", "换一个战略", "这些历史案例的细节"],
+        "hits": query,
+        "suggestions": ["补充缺少的条件", "换一个方案再比", "看看被排除的案例"],
         "demo": source == "keyword",
         "evidence": {
-            "verdict": verdict,
             "structured": structured,
-            "matches": results,
             "conditions": query,
+            "resources": resources or [],
+            "industry": result.get("industry"),
+            "industry_pool": result.get("industry_pool"),
+            "industry_fallback": result.get("industry_fallback", False),
+            "matched": matched,
+            "excluded": excluded,
             "source": source,
         },
     }
@@ -390,12 +595,21 @@ def do_evaluate(
 @app.post("/api/analyze", dependencies=[Depends(rate_guard)])
 def analyze(req: ChatReq):
     if req.mode == "evaluate":
-        return do_evaluate(req.message, top_k=3)
+        return do_evaluate(
+            req.message,
+            conditions=None,
+            resources=req.resources,
+            top_k=3,
+            extra_conditions=req.extra_conditions,
+        )
     return do_match(
         req.message,
         top_k=3,
         conversation_id=req.conversation_id or "",
         reset=req.reset,
+        must=clean_ids(req.must_conditions),
+        resources=req.resources,
+        industry=req.industry,
     )
 
 
@@ -403,17 +617,37 @@ def analyze(req: ChatReq):
 def api_match(req: MatchReq):
     conditions = clean_ids(req.conditions)
     evidence: dict[str, str] = {}
-    if not conditions and req.text:
-        conditions, _, evidence, _ = resolve_conditions(req.text)
+    industry = req.industry
+    resources = list(req.resources)
+    if req.text:
+        parsed = resolve_conditions(req.text)
+        if not conditions:
+            conditions, evidence = parsed["conditions"], parsed["evidence"]
+        industry = industry or parsed["industry"]
+        for r in parsed.get("resources") or []:
+            if r not in resources:
+                resources.append(r)
     if not conditions:
         raise HTTPException(status_code=400, detail="请提供至少一个合法条件，或一段可识别的描述")
 
-    results = matcher.match(conditions, top_k=req.top_k)
+    result = matcher.search(
+        conditions,
+        must_conditions=req.must_conditions,
+        industry=industry,
+        top_k=req.top_k,
+    )
     return {
         "conditions": conditions,
         "condition_evidence": evidence,
-        "verdict": matcher.judge(results, conditions),
-        "matches": results,
+        "resources": resources,
+        "industry": result["industry"],
+        "industry_pool": result["industry_pool"],
+        "matched": result["matched"],
+        "excluded": result["excluded"],
+        "gaps": [
+            {"id": r["id"], **matcher.gap_details(r, resources)}
+            for r in result["matched"]
+        ],
     }
 
 

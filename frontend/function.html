@@ -384,6 +384,8 @@
     gap: 8px;
     min-width: 0;
   }
+  /* 机器人回复是报告体，给更宽的阅读宽度 */
+  .msg.bot .col { max-width: 94%; }
   .msg.user .col { align-items: flex-end; }
 
   .avatar {
@@ -443,11 +445,24 @@
   }
 
   /* 富文本渲染 */
+  .msg.bot .bubble { padding: 16px 20px; }
   .bubble p { margin: 0 0 8px; }
   .bubble p:last-child { margin-bottom: 0; }
-  .bubble ul { margin: 4px 0 10px; padding-left: 20px; }
+  .bubble ul { margin: 4px 0 10px; padding-left: 18px; list-style: none; }
   .bubble ul:last-child { margin-bottom: 0; }
-  .bubble li { margin: 3px 0; }
+  .bubble li { margin: 4px 0; position: relative; padding-left: 14px; }
+  .bubble li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 9px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #cbd5e1;
+  }
+  .bubble li.sub { margin-left: 14px; font-size: 13.5px; color: #475569; }
+  .bubble li.sub::before { background: #e2e8f0; }
   .bubble strong { font-weight: 650; }
   .bubble code {
     background: #f1f5f9;
@@ -457,9 +472,44 @@
     font-family: "SF Mono", "Menlo", "Consolas", monospace;
   }
   .msg.user .bubble code { background: rgba(255,255,255,.16); }
-  .md-h { font-weight: 650; margin: 4px 0 8px; letter-spacing: -.008em; }
+
+  /* 报告排版：标题分级 + 分隔线 + 注释块 */
+  .md-h { letter-spacing: -.008em; }
+  .md-h1 {
+    font-size: 17px;
+    font-weight: 700;
+    margin: 0 0 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--line);
+  }
+  .md-h2 {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--brand);
+    letter-spacing: .04em;
+    margin: 20px 0 8px;
+  }
+  .md-h3 {
+    font-size: 14.5px;
+    font-weight: 700;
+    margin: 18px 0 8px;
+    padding-left: 10px;
+    border-left: 3px solid var(--brand);
+  }
+  .md-h4 { font-size: 13.5px; font-weight: 650; margin: 12px 0 6px; }
   .md-h:first-child { margin-top: 0; }
-  .md-gap { height: 6px; }
+  .md-hr { height: 1px; background: var(--line); margin: 16px 0; }
+  .md-quote {
+    margin: 12px 0 0;
+    padding: 10px 14px;
+    background: #f8fafc;
+    border-left: 3px solid #cbd5e1;
+    border-radius: 0 8px 8px 0;
+    color: #64748b;
+    font-size: 13px;
+    line-height: 1.65;
+  }
+  .md-gap { height: 5px; }
 
   /* 打字光标 */
   .typing::after {
@@ -728,8 +778,12 @@ const STORE_KEY = "heit-dss-v3";      // 本地存储键
 const state = {
   convos: [],
   currentId: null,
-  mode: "match",
-  sub: "standard"
+  mode: (new URLSearchParams(location.search).get("mode") === "evaluate") ? "evaluate" : "match",
+  sub: "standard",
+  // 入口页给初始模式，但底部切换条保留（false = 显示切换条）
+  lockedMode: false,
+  // 每个模式各自记住当前打开的对话，切换模式时回到各自的那条
+  currentByMode: { match: null, evaluate: null },
 };
 
 let busy = false;
@@ -750,43 +804,44 @@ const topTitle   = document.getElementById("topTitle");
 const modeSwitch = document.getElementById("modeSwitch");
 const subSwitch  = document.getElementById("subSwitch");
 const modeHint   = document.getElementById("modeHint");
+const modeBar    = document.getElementById("modeBar");
 const ctxMenu    = document.getElementById("ctxMenu");
 
 /* =========================================================
  * 文案
  * =======================================================*/
 const HINTS = {
-  "match:standard": "说出你已知的条件，我告诉你匹配到哪些策略、每条策略还缺什么条件。",
-  "match:auto":     "信息不全也没关系，我先联网检索补齐条件，再请你确认或更正。",
-  "evaluate":       "描述你想采用的战略，我找历史相似策略并做条件比对。"
+  "match:standard": "说出你已知的条件，我找出历史案例当年怎么做的、需要什么。",
+  "match:auto":     "信息不全也没关系，先说说你知道的，我再帮你补。",
+  "evaluate":       "描述你的方案，我逐项对比你和历史案例在条件、资源上的差距。"
 };
 
 const PLACEHOLDERS = {
-  "match:standard": "例如：区域连锁便利店，60 家店，生鲜为主，受社区团购冲击，可投入 200 万",
-  "match:auto":     "随便说说你的企业或问题，信息不全没关系",
-  "evaluate":       "例如：我打算把门店改成「前置仓 + 即时配送」，投入 500 万，这套战略能用吗？"
+  "match:standard": "例如：我们是新品牌，线下渠道被头部企业锁死，客户担心产品没有安全记录",
+  "match:auto":     "随便说说你的项目或问题，信息不全没关系",
+  "evaluate":       "例如：我打算用加盟模式快速扩张，把小店模型复制到低线城市"
 };
 
 function greeting(mode, sub) {
   if (mode === "evaluate") {
-    return "**战略评估模式**\n\n"
-         + "请描述你想采用的战略（目标、动作、投入）。我会：\n"
-         + "- 检索历史相似策略\n"
-         + "- 用条件库比对你的实际处境\n"
-         + "- 告诉你这套战略能不能用、关键缺口在哪";
+    return "**比差距**\n\n"
+         + "把一个你打算做的方案说出来，我在历史案例里找相似的，逐项对比差距。\n"
+         + "- 先在下面的描述里写清方案\n"
+         + "- 也可以在下面的输入框补充「已有条件」和「可用资源」（选填）\n"
+         + "- 系统只列差距，不替你下结论";
   }
   if (sub === "auto") {
-    return "**策略匹配 · 无脑版**\n\n"
-         + "你只要把企业或问题说出来就行，信息不全没关系。我会：\n"
-         + "- 联网检索补齐行业与情境条件\n"
-         + "- 列出需要你 **更正 / 确认** 的条件\n"
-         + "- 条件齐了再去匹配策略库";
+    return "**找案例 · 信息不全也可以**\n\n"
+         + "先把你知道的说出来，我会：\n"
+         + "- 尽量识别出可用条件\n"
+         + "- 找出历史上做法相近的案例\n"
+         + "- 告诉你这些案例当年需要什么";
   }
-  return "**策略匹配 · 标准版**\n\n"
-       + "把你已知的条件告诉我——行业、区域、规模、渠道、资金、团队、当前瓶颈等。我会：\n"
-       + "- 告诉你这些条件能匹配到哪些策略\n"
-       + "- 每条策略还缺哪些条件\n"
-       + "- 你能补的，补上就能提高匹配度";
+  return "**找案例**\n\n"
+       + "说说你的处境——行业、区域、渠道、资金、团队、当前卡在哪。我会：\n"
+       + "- 找出历史上处境相近的案例\n"
+       + "- 告诉你它们当年怎么做的\n"
+       + "- 告诉你这些做法需要哪些条件";
 }
 
 /* =========================================================
@@ -917,14 +972,12 @@ async function initRemoteHistory() {
       }
       state.convos = [...byId.values()].sort((a, b) => tsOf(b) - tsOf(a));
 
-      if (currentWasBlank || !state.convos.some(c => c.id === state.currentId)) {
-        state.currentId = state.convos[0].id;
+      const sameMode = state.convos.filter(c => (c.mode || "match") === state.mode);
+
+      if (currentWasBlank || !sameMode.some(c => c.id === state.currentId)) {
+        state.currentId = sameMode.length ? sameMode[0].id : null;
       }
-      const cur = currentConvo();
-      if (cur) {
-        state.mode = cur.mode || "match";
-        state.sub = cur.sub || "standard";
-      }
+      if (state.currentId) state.currentByMode[state.mode] = state.currentId;
       renderAll();
     } else {
       // 云端还没有历史：把本机历史补传上去
@@ -957,11 +1010,28 @@ function mdToHtml(text) {
   for (const raw of String(text).split("\n")) {
     const line = raw.replace(/\s+$/, "");
 
-    const h = line.match(/^#{1,4}\s+(.*)$/);
-    if (h) { flush(); out.push('<div class="md-h">' + inline(h[1]) + "</div>"); continue; }
+    // 分隔线
+    if (/^\s*-{3,}\s*$/.test(line)) { flush(); out.push('<div class="md-hr"></div>'); continue; }
 
-    const li = line.match(/^\s*[-*•]\s+(.*)$/) || line.match(/^\s*\d+[.)、]\s*(.*)$/);
-    if (li) { (list = list || []).push("<li>" + inline(li[1]) + "</li>"); continue; }
+    // 标题（按 # 数量分级）
+    const h = line.match(/^(#{1,4})\s+(.*)$/);
+    if (h) {
+      flush();
+      out.push('<div class="md-h md-h' + h[1].length + '">' + inline(h[2]) + "</div>");
+      continue;
+    }
+
+    // 引用 / 提示块
+    const q = line.match(/^\s*>\s?(.*)$/);
+    if (q) { flush(); out.push('<div class="md-quote">' + inline(q[1]) + "</div>"); continue; }
+
+    // 列表（缩进的当子项）
+    const li = line.match(/^(\s*)[-*•]\s+(.*)$/) || line.match(/^(\s*)\d+[.)、]\s*(.*)$/);
+    if (li) {
+      const cls = li[1].length >= 2 ? ' class="sub"' : "";
+      (list = list || []).push("<li" + cls + ">" + inline(li[2]) + "</li>");
+      continue;
+    }
 
     if (!line.trim()) { flush(); out.push('<div class="md-gap"></div>'); continue; }
 
@@ -994,7 +1064,9 @@ function groupConvos() {
 
   const b = { pinned: [], today: [], yesterday: [], week: [], month: [], earlier: [] };
 
+  // 两个入口各自只显示自己模式的会话，避免混在一起
   for (const c of state.convos) {
+    if ((c.mode || "match") !== state.mode) continue;
     if (c.pinned) { b.pinned.push(c); continue; }
     const t = tsOf(c);
     if (t >= startOfToday)                 b.today.push(c);
@@ -1030,20 +1102,29 @@ function renderModeBar() {
     b.classList.toggle("active", b.dataset.sub === state.sub)
   );
 
+  // 从入口页进来时模式是锁定的：隐藏切换条，只留对应模式的输入区
+  if (state.lockedMode) {
+    modeBar.style.display = "none";
+  }
+
   const k = modeKey();
   modeHint.textContent = HINTS[k] || "";
   input.placeholder = PLACEHOLDERS[k] || "";
+
+  // 标题区分两个页面
+  document.title = (state.mode === "evaluate" ? "比差距" : "找案例") + " · 企业决策支持系统";
 }
 
 function renderHistory() {
   historyList.innerHTML = "";
 
-  if (!state.convos.length) {
+  const buckets = groupConvos();
+  const total = GROUPS.reduce((n, g) => n + buckets[g.key].length, 0);
+
+  if (!total) {
     historyList.innerHTML = '<div class="empty-hist">暂无记录</div>';
     return;
   }
-
-  const buckets = groupConvos();
 
   for (const g of GROUPS) {
     const arr = buckets[g.key];
@@ -1136,7 +1217,11 @@ function renderChat() {
   const c = currentConvo();
   chatInner.innerHTML = "";
   topTitle.textContent = c ? (c.title || "新对话") : "新对话";
-  if (!c) return;
+  if (!c) {
+    // 还没发消息：只显示开场白，不落库，也就不会多出一条空对话
+    appendBubble("bot", greeting(state.mode, state.sub));
+    return;
+  }
 
   for (const m of c.messages) {
     appendBubble(m.role, m.content, { suggestions: m.suggestions });
@@ -1239,6 +1324,7 @@ function newChat(silent) {
 
   state.convos.unshift(c);
   state.currentId = c.id;
+  state.currentByMode[state.mode] = c.id;
   save(c);
 
   if (!silent) {
@@ -1361,18 +1447,19 @@ document.getElementById("historyScroll").addEventListener("scroll", closeMenu);
  * =======================================================*/
 function switchMode(mode) {
   if (state.mode === mode) return;
+
+  // 记住当前对话属于哪个模式
+  if (state.currentId) state.currentByMode[state.mode] = state.currentId;
   state.mode = mode;
 
-  const c = currentConvo();
-  if (c) {
-    c.mode = mode;
-    if (c.messages.length === 1 && c.messages[0].role === "bot") {
-      c.messages[0].content = greeting(mode, state.sub);
-    }
-    c.updatedAt = Date.now();
-  }
+  // 切回该模式上次打开的对话；没有就留空（第一次发消息时才创建，
+  // 不能每点一次按钮就多一条"新对话"）
+  const target = state.currentByMode[mode];
+  state.currentId = (target && state.convos.some(
+    c => c.id === target && (c.mode || "match") === mode
+  )) ? target : null;
+
   renderAll();
-  save();
   input.focus();
 }
 
@@ -1518,25 +1605,25 @@ subSwitch.addEventListener("click", e => {
     } catch (e) { /* 忽略 */ }
   }
 
-  if (saved && Array.isArray(saved.convos) && saved.convos.length) {
-    state.convos = saved.convos.map(c => ({
-      ...c,
-      pinned: !!c.pinned,
-      pinnedAt: c.pinnedAt || 0
-    }));
-    state.currentId = state.convos.some(c => c.id === saved.currentId)
-      ? saved.currentId
-      : state.convos[0].id;
+  // 只保留真正聊过的对话（只有开场白的空对话直接丢掉，避免侧边栏堆一串"新对话"）
+  const rawConvos = (saved && Array.isArray(saved.convos)) ? saved.convos : [];
+  state.convos = rawConvos
+    .map(c => ({ ...c, pinned: !!c.pinned, pinnedAt: c.pinnedAt || 0 }))
+    .filter(c => Array.isArray(c.messages) && c.messages.some(m => m.role === "user"));
 
-    const c = currentConvo();
-    state.mode = c.mode || "match";
-    state.sub = c.sub || "standard";
-
-    renderAll();
-  } else {
-    newChat(true);
-    renderAll();
+  if (saved && rawConvos.length && state.convos.length !== rawConvos.length) {
+    save();   // 清理结果写回本地存储
   }
+
+  // 只认当前模式的会话：找案例的列表里不出现比差距的对话
+  const sameMode = state.convos.filter(c => (c.mode || "match") === state.mode);
+  state.currentId = sameMode.some(c => c.id === (saved && saved.currentId))
+    ? saved.currentId
+    : (sameMode[0] ? sameMode[0].id : null);
+
+  if (state.currentId) state.currentByMode[state.mode] = state.currentId;
+
+  renderAll();
 
   autoGrow();
   input.focus();

@@ -16,7 +16,7 @@ import os
 import re
 from pathlib import Path
 
-import requests
+# requests 延迟导入：没装依赖或只跑离线测试时，import llm 不应该失败
 
 API_KEY = os.environ.get("DEEPSEEK_API_KEY", "").strip()
 API_URL = os.environ.get("DSS_API_URL", "https://api.deepseek.com/v1/chat/completions")
@@ -99,6 +99,8 @@ def parse_json(raw: str) -> dict:
 
 def chat(prompt: str, *, json_mode: bool = False, temperature: float = 0.1) -> str:
     """调用一次模型，返回文本；失败抛异常，由调用方决定降级。"""
+    import requests  # 延迟导入，见文件头说明
+
     payload = {
         "model": MODEL,
         "messages": [{"role": "user", "content": prompt}],
@@ -144,14 +146,18 @@ def _structured(name: str, **kwargs) -> dict | None:
 # --------------------------------------------------------------------------
 # 对外能力
 # --------------------------------------------------------------------------
-def extract_conditions(text: str) -> dict | None:
-    """只抽这一句里的条件（不带历史）。
+def extract_conditions(text: str, industry_options: list[str] | None = None) -> dict | None:
+    """只抽这一句里的条件（不带历史），顺带判断所属行业。
 
-    返回 {"hits": [...], "negated": [...], "summary": str, "evidence": {id: 原话片段}}。
-    多轮累积由调用方用集合运算完成——不指望模型"记住"上一轮，
-    实测它会丢条件。模型只做"这一句 → 几个 ID"的单步任务，准确率更高。
+    返回 {"hits", "negated", "summary", "evidence", "industry"}。
+    多轮累积由调用方用集合运算完成——不指望模型"记住"上一轮。
     """
-    data = _structured("extract", input=text, catalog=_catalog())
+    data = _structured(
+        "extract",
+        input=text,
+        catalog=_catalog(),
+        industries="、".join(industry_options or []) or "（未提供，可留空）",
+    )
     if data is None:
         return None
 
@@ -160,6 +166,13 @@ def extract_conditions(text: str) -> dict | None:
     hits = hits[:PRUNE_LIMIT]
 
     negated = [c for c in _sort_ids(_ids_of(data.get("negated"))) if c not in hits]
+
+    industry = data.get("industry")
+    industry = industry.strip() if isinstance(industry, str) and industry.strip() else None
+    if industry and industry_options and industry not in industry_options:
+        industry = None
+
+    resources = _texts_of(data.get("resources"))[:6]
 
     evidence: dict[str, str] = {}
     raw_evidence = data.get("evidence")
@@ -174,7 +187,28 @@ def extract_conditions(text: str) -> dict | None:
         "negated": negated,
         "summary": str(data.get("summary") or ""),
         "evidence": evidence,
+        "industry": industry,
+        "resources": resources,
     }
+
+
+def _texts_of(raw) -> list[str]:
+    """把模型返回的自由文本数组（字符串 / {name:...}）归一成去重列表。"""
+    if not raw:
+        return []
+    if isinstance(raw, (str, dict)):
+        raw = [raw]
+    out: list[str] = []
+    for item in raw:
+        if isinstance(item, str):
+            text = item.strip()
+        elif isinstance(item, dict):
+            text = str(item.get("name") or item.get("text") or "").strip()
+        else:
+            continue
+        if text and text not in out:
+            out.append(text)
+    return out
 
 
 def _ids_of(raw) -> list[str]:
