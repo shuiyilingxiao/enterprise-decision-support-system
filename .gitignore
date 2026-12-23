@@ -4,6 +4,7 @@ frontend/shots2/
 
 # python
 .venv/
+.venv-app/
 venv/
 __pycache__/
 *.pyc

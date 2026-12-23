@@ -61,7 +61,7 @@ def _sort_ids(ids) -> list[str]:
 
 
 def _catalog() -> str:
-    """把 45 条条件排成 "ID = 含义" 的清单，注入提示词。"""
+    """把当前条件表排成 "ID = 含义" 的清单，注入提示词（条数随 condition.py 变化）。"""
     try:
         from .condition import CONDITION_NAMES
     except ImportError:
@@ -135,8 +135,8 @@ def _structured(name: str, **kwargs) -> dict | None:
             prompt += "\n\n注意：只输出一个 JSON 对象，不要任何解释性文字。"
         try:
             raw = chat(prompt, json_mode=True)
-        except Exception:  # noqa: BLE001 - 网络/鉴权问题统一交给调用方降级
-            return None
+        except Exception:  # noqa: BLE001 - 偶发失败再试一次，两次都不行才降级
+            continue
         parsed = parse_json(raw)
         if parsed:
             return parsed
@@ -253,45 +253,5 @@ def structure_strategy(
         "assumptions": [str(a) for a in (data.get("assumptions") or [])],
         "required_conditions": [str(c).strip().upper() for c in ids if str(c).strip()],
         "required_resources": [str(r) for r in (data.get("required_resources") or [])],
+        "user_resources": [str(r) for r in (data.get("user_resources") or []) if str(r).strip()],
     }
-
-
-def explain(
-    *,
-    mode: str,
-    user_input: str,
-    verdict: dict | None,
-    matches: list[dict],
-    extra: str = "",
-) -> str | None:
-    """让模型把匹配结果解释成人话；失败返回 None，由调用方用模板兜底。"""
-    if not available() or not prompt_ready("explain"):
-        return None
-
-    payload = {
-        "user_input": user_input,
-        "verdict": (verdict or {}).get("label", ""),
-        "reason": (verdict or {}).get("reason", ""),
-        "matches": [
-            {
-                "id": m["id"],
-                "coverage": m["coverage"],
-                "strategies": [s["text"] for s in m["strategies"]],
-                "missing": m["missing_names"],
-                "cases": m["cases"],
-            }
-            for m in matches
-        ],
-        "note": extra,
-    }
-
-    prompt = fill(
-        load_prompt("explain"),
-        mode=mode,
-        input=user_input,
-        payload=json.dumps(payload, ensure_ascii=False, indent=2),
-    )
-    try:
-        return chat(prompt, temperature=0.4).strip()
-    except Exception:  # noqa: BLE001
-        return None

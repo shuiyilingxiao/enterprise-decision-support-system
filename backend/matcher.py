@@ -39,14 +39,6 @@ MIN_COVERAGE = 0.30           # 软匹配覆盖率低于此值视为噪声，不
 MIN_COMPARABLE = 5
 MIN_INFO_COVERAGE = 0.80
 
-OUTCOME_LABEL = {
-    "success": "成功",
-    "fail": "失败",
-    "failure": "失败",
-    "conditional": "有条件成功",
-}
-
-
 # --------------------------------------------------------------------------
 # 读取与归一化
 # --------------------------------------------------------------------------
@@ -103,6 +95,10 @@ def _as_resource_list(*values: Any) -> list[str]:
         for item in value:
             if isinstance(item, str):
                 push(item)
+            elif isinstance(item, (list, tuple)):
+                # 组长的 core_resources 是二维数组（每条策略一组），摊平成一维
+                for sub in _as_resource_list(item):
+                    push(sub)
             elif isinstance(item, dict):
                 name = item.get("name") or item.get("text") or item.get("label")
                 amount = item.get("amount") or item.get("value")
@@ -144,11 +140,20 @@ def normalize_slice(raw: dict, index: int = 0) -> dict:
             cases.append({"label": item, "year": None, "outcome": None, "evidence": None})
         elif isinstance(item, dict):
             cases.append({
-                "label": item.get("label") or item.get("name") or "",
+                # 组长的原始格式用 company，转换后的格式用 label
+                "label": item.get("label") or item.get("company") or item.get("name") or "",
                 "year": item.get("year"),
                 "outcome": item.get("outcome"),
                 "evidence": item.get("evidence"),
             })
+
+    # 行业可能写在 cases[].industry（原始格式），也可能在顶层（转换后的格式）
+    industry = raw.get("industry")
+    if not industry:
+        for case in raw.get("cases") or []:
+            if isinstance(case, dict) and case.get("industry"):
+                industry = case["industry"]
+                break
 
     return {
         "id": raw.get("id") or f"slice-{index:04d}",
@@ -160,12 +165,13 @@ def normalize_slice(raw: dict, index: int = 0) -> dict:
         "strategies": strategies,
         "resources": _as_resource_list(
             raw.get("resources"),
+            raw.get("core_resources"),
             raw.get("resource_group"),
             raw.get("resource_groups"),
         ),
         "cases": cases,
         "task_type": raw.get("task_type"),
-        "industry": raw.get("industry"),
+        "industry": industry,
         "source": raw.get("source") or raw.get("_note"),
         "unknown_conditions": unknown,
     }
@@ -313,7 +319,7 @@ def _scan(query: set[str], must: list[str], items: list[dict]) -> tuple[list[dic
                     "id": item["id"],
                     "reason": "must_not_covered",
                     "missing": lack,
-                    "detail": "案例未记录你要求必须具备的条件",
+                    "detail": "这个案例没提到你点名要求必须具备的条件",
                 })
                 continue
 
@@ -326,7 +332,7 @@ def _scan(query: set[str], must: list[str], items: list[dict]) -> tuple[list[dic
                     "id": item["id"],
                     "reason": "required_not_met",
                     "missing": miss,
-                    "detail": "该案例成立所必需的条件你还不具备",
+                    "detail": "这个案例成立所必需的条件，你还没提到",
                 })
                 continue
 
@@ -518,19 +524,3 @@ def resource_gap(result: dict, provided: Iterable[str]) -> list[str]:
         if not covered:
             missing.append(need)
     return missing
-
-
-def outcome_label(outcome: str | None) -> str:
-    return OUTCOME_LABEL.get(str(outcome).lower() if outcome else "", "未标注")
-
-
-def explain_slice(result: dict) -> str:
-    """把一条匹配结果拼成可读的一句话（不依赖模型）。"""
-    parts = []
-    for case in result["cases"]:
-        label = case.get("label") or "未命名案例"
-        year = f"（{case['year']}）" if case.get("year") else ""
-        parts.append(f"{label}{year}·{outcome_label(case.get('outcome'))}")
-    cases = "、".join(parts) if parts else "无案例标注"
-    strategies = "；".join(s["text"] for s in result["strategies"]) or "无策略标注"
-    return f"覆盖率 {result['coverage']:.0%}｜策略：{strategies}｜案例：{cases}"
